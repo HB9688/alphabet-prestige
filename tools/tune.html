@@ -28,10 +28,10 @@ const round2 = l => { const e = Math.floor(l); let m = Math.round(Math.pow(10, l
 // (schnell, A–C bleiben unverändert). Allgemein: ?layers=DE usw. stellt diese Stufen ab dem Tor davor ein.
 const params = new URLSearchParams(location.search);
 const tuneA = params.has('all');
-// ?style=hb: mit dem Spielstil des Nutzers rechnen (siehe simcore.js); Standard bleibt das alte Modell 'double'
-const STYLE = params.get('style') || 'double';
+// ?style=rate (Standard): Spielstil des Nutzers (siehe simcore.js); ?style=hb ruhiger Spieler, ?style=double altes Modell
+const STYLE = params.get('style') || 'rate';
 const simBase = AP.simulate;
-AP.simulate = o => simBase(Object.assign({ style: STYLE }, o));
+AP.simulate = o => simBase(Object.assign({ style: STYLE }, o, STYLE === 'rate' ? { dt: 0.1 } : {}));
 const layers = (params.get('layers') || 'BC').toUpperCase().split('');
 const interval = { A: i => 10 + 9.5 * i, B: i => 60 + 8 * i, C: i => 60 + 8 * i, D: i => 60 + 10 * i };
 const resetInterval = { B: 150, C: 150, D: 960 };

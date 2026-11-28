@@ -8,8 +8,9 @@
 </head>
 <body>
 <h1>Alphabet Prestige – Balance-Simulation</h1>
-<p>Standard: Spielstil des Nutzers (<code>hb</code>: Kettenreset der Stufen darunter, viele Resets, neue Stufe erst ab 2 Upgrades).
-<code>?style=double</code>: altes Modell (jede Stufe einzeln bei Verdopplung). Parameter z. B. <code>?rA=0.1&amp;rH=0.25&amp;gap=2&amp;firstAhead=2</code>.</p>
+<p>Standard: Spielstil des Nutzers (<code>rate</code>: Reset, sobald „Next reset“ pro Sekunde nicht mehr steigt; Kettenreset der Stufen darunter;
+am Stufenanfang erst resetten, wenn es für 2 Upgrades reicht – am Testprotokoll vom 28.11. geeicht). Parameter z. B. <code>?minGap=0.3&amp;minGapA=2.5&amp;drop=0&amp;grindAhead=2&amp;dt=0.1</code>.<br>
+<code>?style=hb</code>: ruhigerer Spieler (Resets alle 2 s, Kettenreset). <code>?style=double</code>: altes Modell (jede Stufe einzeln bei Verdopplung).</p>
 <pre id="out">läuft …</pre>
 <script src="../js/lib/break_infinity.min.js"></script>
 <script src="../js/palette.js"></script>
@@ -18,10 +19,11 @@
 <script src="simcore.js"></script>
 <script>
 const q = new URLSearchParams(location.search);
-const style = q.get('style') || 'hb';
+const style = q.get('style') || 'rate';
 const params = {};
-['rA', 'rH', 'gap', 'firstAhead'].forEach(k => { if (q.has(k)) params[k] = Number(q.get(k)); });
-const r = AP.simulate({ log: true, dt: 0.5, maxTime: 12 * 3600, style, params });
+['rA', 'rH', 'gap', 'firstAhead', 'minGap', 'minGapA', 'drop', 'grindAhead'].forEach(k => { if (q.has(k)) params[k] = Number(q.get(k)); });
+const dt = Number(q.get('dt')) || (style === 'rate' ? 0.1 : 0.5);
+const r = AP.simulate({ log: true, dt, maxTime: 12 * 3600, style, params });
 const t = v => v === undefined ? '–' : AP.fmtT(v);
 const min = v => (v / 60).toFixed(1).padStart(5) + ' min';
 const sum = ['ZUSAMMENFASSUNG (Spielstil ' + style + (Object.keys(params).length ? ' ' + JSON.stringify(params) : '') + ')'];

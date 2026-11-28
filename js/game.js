@@ -164,7 +164,13 @@
         if (src.lt(cfg.req)) return ZERO;
         return src.div(cfg.req).pow(cfg.exp).mul(game.product('gain:' + L));
       },
-      gain(L) { return game.rawGain(L).floor(); },
+      // Bei voller passiver Erzeugung (≥ 100 %/s) bringt ein Reset höchstens so viel, wie seit dem letzten Reset
+      // dieser Stufe ohnehin passiv dazukommt (Anteil = Sekunden, max. 1) – schnelles Dauer-Resetten lohnt sich nicht mehr.
+      gain(L) {
+        const raw = game.rawGain(L);
+        if (game.maxOf('passive:' + L) >= 0.999) return raw.mul(Math.min(1, Math.max(0, game.timeSince(L)))).floor();
+        return raw.floor();
+      },
       // Anzeige-Ziele für den Reset-Gewinn: unter 100 jeder ganze Punkt, danach feste Stufen 100, 200, 500, 1000 …
       // Liefert [letzte erreichte Stufe, nächste Stufe]; die nächste bleibt stehen, bis sie erreicht ist.
       gainSteps(L) {

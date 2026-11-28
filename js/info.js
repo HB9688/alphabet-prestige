@@ -3,12 +3,15 @@
 // Versionsschema 0.MINOR.PATCH: MINOR = größere Änderung mit Eintrag in AP.CHANGELOG,
 // PATCH = kleine Änderung/Fix ohne Eintrag. Bei jedem Merge auf main AP.VERSION erhöhen.
 (function (AP) {
-  AP.VERSION = '0.8.1';
+  AP.VERSION = '0.9.0';
   AP.AUTHOR = 'HB9688';
   AP.COPYRIGHT_YEAR = 2026;
 
   // Neueste zuerst; nur größere Versionen, kurz gehalten.
   AP.CHANGELOG = [
+    { v: '0.9.0', date: '2026-11-28',
+      en: 'Balancing reworked, automation comes earlier',
+      de: 'Balancing überarbeitet, Automatisierung kommt früher' },
     { v: '0.8.0', date: '2026-11-27',
       en: 'New prestige layer D with 26 upgrades and a first milestone',
       de: 'Neue Prestigestufe D mit 26 Upgrades und erstem Meilenstein' },
@@ -54,6 +57,7 @@
         'Auto buy can be switched off in the header of the upgrade list.',
         'The game saves automatically every 10 s – use Export in the settings menu for a backup.',
         'Pause stops everything, including the play time in the statistics.',
+        'Once a layer generates 100% per second passively, resetting it by hand is no longer worth it: a reset then gives at most what passive generation adds in the same time (up to 1 s).',
         'Milestones (e.g. your first D reset) give permanent bonuses that survive every reset.',
         'Up to 8 h of absence are counted at half speed when you come back (not while paused).'
       ] }
@@ -75,6 +79,7 @@
         'Auto-Kauf lässt sich im Kopf der Upgrade-Liste abschalten.',
         'Der Spielstand speichert alle 10 s automatisch – mit Export im Zahnrad-Menü sicherst du ihn.',
         'Pause hält alles an, auch die Spielzeit in der Statistik.',
+        'Sobald eine Stufe 100 % pro Sekunde passiv erzeugt, lohnt sich ihr Reset von Hand nicht mehr: Er bringt dann höchstens so viel, wie die passive Erzeugung in derselben Zeit liefert (bis 1 s).',
         'Meilensteine (z. B. dein erster D-Reset) geben dauerhafte Boni, die jeden Reset überstehen.',
         'Bis zu 8 h Abwesenheit werden beim Zurückkommen mit halber Geschwindigkeit angerechnet (nicht während der Pause).'
       ] }

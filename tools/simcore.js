@@ -38,7 +38,7 @@
     const style = opts.style || 'double';
     const P = Object.assign({ rA: 0.1, rH: 0.25, gap: 2, firstAhead: 2 }, opts.params || {});
     const K = g.LAYER_KEYS, Dec = AP.Decimal;
-    const passiveFull = L => g.maxOf('passive:' + L) >= 1;
+    const passiveFull = L => g.maxOf('passive:' + L) >= 0.999;
     const costAhead = (L, n) => { const ord = AP.UPGRADE_ORDER[L], i = g.count(L); let c = new Dec(0); for (let k = i; k < Math.min(i + n, ord.length); k++) c = c.add(AP.UPGRADES[ord[k]].cost); return c; };
     const wants = L => {
       if (!g.canReset(L) || s.time - (lastManual[L] ?? -99) < P.gap) return false;
@@ -59,6 +59,43 @@
       }
       if (wants('A')) doReset('A', g.gain('A'));
     };
+
+    // Spielstil 'rate' (Nutzer, eigene Beschreibung 28.11.): „Ich resette, wenn ‚Next reset‘ langsamer steigt“ –
+    // also sobald Gewinn ÷ Zeit seit dem letzten Reset dieser Stufe nicht mehr wächst (Höchstwert überschritten).
+    //  - minGap: Mindestabstand zwischen Resets einer Stufe (Protokoll ~0,3 s); minGapA: in Stufe A (nur A frei) ~2,5 s
+    //  - drop: Reset erst, wenn die Rate um diesen Anteil unter ihren Höchstwert seit dem letzten Reset fällt
+    //  - grindUntil/grindAhead: solange von der obersten Stufe weniger als grindUntil[L] Upgrades gekauft sind (Protokoll: B 5, C/D 11),
+    //    resettet sie nur, wenn der Gewinn die nächsten grindAhead Upgrades bezahlt (Schübe am Stufenanfang)
+    //  - Kettenreset: vor einem Reset werden alle Stufen darunter von unten nach oben eingesammelt
+    const R = Object.assign({ minGap: 0.3, minGapA: 2.5, drop: 0, grindUntil: { B: 5, C: 11, D: 11 }, grindAhead: 2 }, opts.params || {});
+    const peak = {}, peakAt = {};
+    const rateWants = (L, top) => {
+      if (!g.canReset(L) || s.time - (lastManual[L] ?? -99) < (top === 'A' ? R.minGapA : R.minGap)) return false;
+      // volle passive Erzeugung: nicht mehr einzeln resetten (Protokoll: Spam fällt dann um ~90 %), nur noch per Kettenreset
+      if (passiveFull(L)) return false;
+      const gain = g.gain(L);
+      if (L === top && L !== 'A' && g.count(L) < (typeof R.grindUntil === 'object' ? (R.grindUntil[L] ?? 0) : R.grindUntil)) return gain.gte(costAhead(L, R.grindAhead));
+      // Auslöser 2: das nächste Upgrade wird durch den Reset bezahlbar (bei sehr starkem Wachstum fällt die Rate nie)
+      const amt = g.amt(L), next = g.nextId(L), cost = next ? AP.UPGRADES[next].cost : null;
+      if (cost && amt.lt(cost) && amt.add(gain).gte(cost)) return true;
+      const lr = s.layers[L].lastReset;
+      const ts = Math.max(s.time - lr, dt);
+      const rate = gain.div(ts);
+      if (peakAt[L] !== lr) { peakAt[L] = lr; peak[L] = rate; return false; }
+      if (rate.gte(peak[L])) { peak[L] = rate; return false; }
+      return rate.lte(peak[L].mul(1 - R.drop));
+    };
+    const rateResets = () => {
+      let top = 'A';
+      K.forEach(L => { if (g.isUnlocked(L)) top = L; });
+      for (let i = K.length - 1; i >= 0; i--) {
+        const L = K[i];
+        if (!g.isUnlocked(L) || !rateWants(L, top)) continue;
+        for (let j = 0; j < i; j++) { const M = K[j]; if (g.canReset(M)) doReset(M, g.gain(M)); }
+        doReset(L, g.gain(L));
+        return;
+      }
+    };
     while (s.time < maxTime && !stop) {
       // Snapshot am Anfang des nächsten Durchlaufs → Weiterrechnen ab hier ist exakt gleich
       if (snapNext) { snapshot = { state: JSON.stringify(s), lastManual: Object.assign({}, lastManual), bought: Object.assign({}, bought), firstReset: Object.assign({}, firstReset), resets: Object.assign({}, resets) }; snapNext = false; }
@@ -69,7 +106,7 @@
           if (!(id in bought)) { bought[id] = s.time; note(id, id + '  (' + AP.UPGRADES[id].name + ')'); }
         }
       }
-      if (style === 'hb') hbResets(); else for (const L of Ls) {
+      if (style === 'hb') hbResets(); else if (style === 'rate') rateResets(); else for (const L of Ls) {
         if (!g.canReset(L) || g.hasKind('autoreset:' + L)) continue;
         if (s.time - (lastManual[L] ?? -99) < 2) continue;
         const gain = g.gain(L), amt = g.amt(L);

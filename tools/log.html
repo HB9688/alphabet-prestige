@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- © 2026 HB9688 – All rights reserved. See LICENSE. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Testprotokoll-Auswertung</title>
+<style>
+body{background:#111;color:#eee;font:13px/1.5 monospace;padding:16px}
+#drop{border:2px dashed #555;border-radius:8px;padding:24px;text-align:center;margin:12px 0}
+#drop.over{border-color:#fa0}
+</style>
+</head>
+<body>
+<h1>Alphabet Prestige – Testprotokoll auswerten</h1>
+<p>Protokoll (JSON aus „Export log“ im Zahnrad-Menü der Testseite) hier hineinziehen oder auswählen.
+Zeigt dieselbe Tabelle wie <code>sim.html</code> (Abstand zwischen den Käufen, ◀ = über 5 min), dazu Resets pro Phase und den typischen Abstand zwischen Resets.</p>
+<div id="drop"><input type="file" id="file" accept=".json,application/json"></div>
+<pre id="out"></pre>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  const min = v => (v / 60).toFixed(1).padStart(5) + ' min';
+  const q = (a, p) => { a = [...a].sort((x, y) => x - y); return a.length ? a[Math.floor((a.length - 1) * p)].toFixed(1) : '–'; };
+
+  function analyse(L) {
+    const ev = L.ev || [];
+    const first = {}, R = ev.filter(e => e[0] === 'r');
+    ev.forEach(e => { if (e[0] === 'b' && !(e[2] in first)) first[e[2]] = e[1]; });
+    const layers = [...new Set(R.map(e => e[2]).concat(Object.keys(first).map(id => id[0])))].sort();
+    const out = ['PROTOKOLL  Version ' + (L.game || '?') + ', gestartet ' + L.created + ', Offline-Fortschritt ' + (L.offline ? 'an' : 'aus'),
+      'Einträge: ' + ev.length + ', Resets: ' + R.length, ''];
+    out.push('ZUSAMMENFASSUNG');
+    layers.forEach(S => {
+      const fr = R.find(e => e[2] === S);
+      out.push(('erster ' + S + '-Reset: ').padEnd(17) + (fr ? fmt(fr[1]) : '–'));
+      out.push((S + 'Z:').padEnd(17) + (first[S + 'Z'] !== undefined ? fmt(first[S + 'Z']) : '–'));
+    });
+    out.push('', 'UPGRADES JE STUFE (Abstand zum vorigen Kauf, ◀ = über 5 min)');
+    layers.forEach((S, k) => {
+      const start = k === 0 ? 0 : first[layers[k - 1] + 'Z'];
+      if (start === undefined) return;
+      const end = first[S + 'Z'];
+      const n = R.filter(e => e[2] === S && e[1] >= start && (end === undefined || e[1] <= end)).length;
+      out.push('', 'Stufe ' + S + ': ' + fmt(start) + ' → ' + (end !== undefined ? fmt(end) + '  (' + min(end - start).trim() + ')' : '–') + ', Resets dieser Stufe ' + n);
+      let prev = start;
+      for (let i = 0; i < 26; i++) {
+        const id = S + String.fromCharCode(65 + i), b = first[id];
+        if (b === undefined) continue;
+        const d = b - prev; prev = b;
+        out.push('  ' + id + '  ' + fmt(b).padStart(7) + '  +' + min(d) + (d > 300 ? '  ◀' : ''));
+      }
+    });
+    // Phasen: bis zum ersten Kauf von xZ der vorigen Stufe
+    out.push('', 'RESETS JE PHASE (Anzahl, typischer Abstand = Median)');
+    layers.forEach((S, k) => {
+      const a = k === 0 ? 0 : first[layers[k - 1] + 'Z'], b = first[S + 'Z'];
+      if (a === undefined) return;
+      const parts = [];
+      layers.forEach(M => {
+        const ts = R.filter(e => e[2] === M && e[1] >= a && (b === undefined || e[1] < b)).map(e => e[1]);
+        if (!ts.length) return;
+        const iv = ts.slice(1).map((x, i) => x - ts[i]);
+        parts.push(M + ': ' + ts.length + '× alle ' + q(iv, 0.5) + ' s');
+      });
+      const dur = ((b ?? a) - a) / 60;
+      out.push('  Phase ' + S + ' (' + dur.toFixed(1) + ' min): ' + parts.join(' | '));
+    });
+    const pauses = ev.filter(e => e[0] === 'p' && e[2] === 1).length, hidden = ev.filter(e => e[0] === 'h' && e[2] === 1).length;
+    const gaps = ev.filter(e => e[0] === 'gap' || e[0] === 'away');
+    out.push('', 'SONSTIGES  Pausen: ' + pauses + ', Fenster verlassen: ' + hidden + ', Lücken/Abwesenheit: ' + gaps.map(e => e[0] + ' ' + e[2] + ' s').join(', '));
+    return out.join('\n');
+  }
+
+  function read(file) {
+    const r = new FileReader();
+    r.onload = () => {
+      try { $('out').textContent = analyse(JSON.parse(r.result)); }
+      catch (e) { $('out').textContent = 'Datei nicht lesbar: ' + e.message; }
+    };
+    r.readAsText(file);
+  }
+  $('file').addEventListener('change', e => { if (e.target.files[0]) read(e.target.files[0]); });
+  const drop = $('drop');
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) read(e.dataTransfer.files[0]); });
+  window.analyseLog = analyse;
+})();
+</script>
+</body>
+</html>
