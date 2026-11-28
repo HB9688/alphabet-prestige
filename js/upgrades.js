@@ -135,12 +135,13 @@
     { name: 'Tor zu E', kind: 'unlock:E', desc: 'Schaltet die Prestigestufe E frei (folgt bald)' }
   ];
 
-  // Kosten in Punkten der jeweiligen Stufe (per Simulation getunt).
+  // Kosten in Punkten der jeweiligen Stufe (0.9.0: per Simulation des Nutzer-Spielstils „rate“ getunt,
+  // Ziel A 40 / B 55 / C 65 / D 80 min; xA–xK von Hand 1,1,1,1,2,2,2,3,3,4,5 für Schübe am Stufenanfang).
   const COSTS = {
-    A: [0, 1, 3, 6, 10, 23, 40, 100, 230, 420, 1000, 3900, 8500, 4e4, 6.6e4, 4.2e5, 2.9e6, 8.9e6, 6.1e7, 7.3e8, 2.9e9, 4.1e10, 1.7e12, 7.3e12, 2.8e14, 1.6e16],
-    B: [1, 1, 1, 1, 1, 1, 1, 2, 8, 24, 57, 83, 240, 640, 720, 2400, 5800, 2.8e4, 6.3e4, 1.3e5, 7.7e5, 1.6e6, 7.1e6, 7.8e7, 1.2e9, 3.9e9],
-    C: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 10, 26, 59, 70, 110, 320, 1200, 1e4, 7.5e4, 1.6e6, 9e6, 6.8e7, 4.9e9, 1.3e11],
-    D: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 29, 130, 760, 1100, 2400, 3900, 1.5e4, 6.6e4, 2.7e5, 6.6e5, 6.6e5, 7.8e6, 9.7e7, 1.7e9, 1.4e10] // DA–DK von Hand steigend; DL–DZ getunt auf ~4 min je Upgrade (Nutzer)
+    A: [0, 1, 4, 8, 10, 33, 57, 160, 450, 940, 2000, 8400, 2.1e4, 1e5, 1.3e5, 8.8e5, 6e6, 1.9e7, 1.5e8, 1.8e9, 7.8e9, 1.1e11, 5.1e12, 2.3e13, 9.2e14, 5.1e16],
+    B: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 2600, 1.1e4, 3e4, 3.8e4, 1.1e5, 2.4e5, 1.1e6, 3.2e6, 9.1e6, 4.6e7, 9.7e7, 8.4e8, 9.1e9, 1.3e11, 4.3e11],
+    C: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 150, 2.2e4, 9.5e4, 2e5, 5.6e5, 8.7e5, 2.3e6, 7.9e6, 9.3e7, 1.5e8, 4.2e9, 2.1e10, 2.1e11, 1.2e14, 2.7e15],
+    D: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 140, 1300, 2e6, 5.4e6, 1e7, 2.6e7, 1.3e8, 3.5e8, 1.2e9, 3.5e9, 5.8e9, 1.2e11, 6.3e13, 1.3e16, 7.6e17]
   };
 
   AP.UPGRADES = {};

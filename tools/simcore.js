@@ -64,10 +64,10 @@
     // also sobald Gewinn ÷ Zeit seit dem letzten Reset dieser Stufe nicht mehr wächst (Höchstwert überschritten).
     //  - minGap: Mindestabstand zwischen Resets einer Stufe (Protokoll ~0,3 s); minGapA: in Stufe A (nur A frei) ~2,5 s
     //  - drop: Reset erst, wenn die Rate um diesen Anteil unter ihren Höchstwert seit dem letzten Reset fällt
-    //  - grindUntil/grindAhead: solange von der obersten Stufe weniger als grindUntil[L] Upgrades gekauft sind (Protokoll: B 5, C/D 11),
+    //  - grindUntil/grindAhead: solange von der obersten Stufe weniger als grindUntil[L] Upgrades gekauft sind (Protokoll: B 5, C/D 10–11),
     //    resettet sie nur, wenn der Gewinn die nächsten grindAhead Upgrades bezahlt (Schübe am Stufenanfang)
     //  - Kettenreset: vor einem Reset werden alle Stufen darunter von unten nach oben eingesammelt
-    const R = Object.assign({ minGap: 0.3, minGapA: 2.5, drop: 0, grindUntil: { B: 5, C: 11, D: 11 }, grindAhead: 2 }, opts.params || {});
+    const R = Object.assign({ minGap: 0.3, minGapA: 2.5, drop: 0, grindUntil: { B: 5, C: 10, D: 10 }, grindAhead: 2 }, opts.params || {});
     const peak = {}, peakAt = {};
     const rateWants = (L, top) => {
       if (!g.canReset(L) || s.time - (lastManual[L] ?? -99) < (top === 'A' ? R.minGapA : R.minGap)) return false;

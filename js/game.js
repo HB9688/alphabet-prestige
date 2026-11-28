@@ -12,9 +12,9 @@
   // Reset-Gewinn: floor((Quelle / req) ^ exp × Multiplikatoren)
   const LAYERS = {
     A: { source: null, req: D(10), exp: 0.5 },
-    B: { source: 'A', req: D(5.1e15), exp: 0.25 },
-    C: { source: 'B', req: D(1.5e9), exp: 0.25 },
-    D: { source: 'C', req: D(1e9), exp: 0.25 } // 1e9: wer nach CZ wartet, bekommt ~5 D statt 17 (Nutzer-Feedback)
+    B: { source: 'A', req: D(2.7e13), exp: 0.25 },
+    C: { source: 'B', req: D(4.1e6), exp: 0.25 },
+    D: { source: 'C', req: D(1.7e9), exp: 0.25 }
   };
 
   // Meilensteine: dauerhafte Boni, sobald eine Bedingung erreicht ist (überstehen jeden Reset).
