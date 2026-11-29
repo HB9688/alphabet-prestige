@@ -189,7 +189,9 @@
         const lr = s.layers[L].lastReset, ts = s.time - lr;
         const raw = game.rawGain(L);
         let sm = bestSamples[L];
-        if (!sm || sm.lr !== lr) { const p0 = { t: s.time, raw }; sm = bestSamples[L] = { lr, prev: p0, last: p0 }; }
+        // neu messen bei Reset der Stufe – oder wenn der Gewinn gefallen ist (z. B. nach einem Kauf, der Multiplikatoren
+        // senkt, weil Stufenpunkte ausgegeben wurden); sonst wartet die Messung, bis der alte Wert wieder erreicht ist
+        if (!sm || sm.lr !== lr || raw.lt(sm.last.raw)) { const p0 = { t: s.time, raw }; sm = bestSamples[L] = { lr, prev: p0, last: p0 }; }
         if (raw.gt(sm.last.raw) && s.time - sm.last.t >= 0.5) { sm.prev = sm.last; sm.last = { t: s.time, raw }; }
         if (ts < 0.5 || raw.lt(1) || sm.prev === sm.last || s.time <= sm.prev.t) return false;
         const marginal = raw.sub(sm.prev.raw).div(s.time - sm.prev.t), avg = raw.div(ts);
@@ -258,6 +260,15 @@
         return n;
       },
 
+      // Kostenlose Upgrades (AA, Generator) der Stufen unter Index idx nach einem Reset sofort wieder kaufen –
+      // sonst entstehen ohne Auto-Käufer keine Punkte mehr (Nutzer-Test 0.10.0)
+      freeUps(idx) {
+        for (let i = 0; i < idx; i++) {
+          const M = LAYER_KEYS[i];
+          AP.UPGRADE_ORDER[M].forEach(id => { if (UP[id].cost.lte(0) && !s.layers[M].up[id] && game.nextId(M) === id) s.layers[M].up[id] = true; });
+        }
+        game.invalidate();
+      },
       canReset(L) { return !s.paused && game.isUnlocked(L) && !game.generating(L) && game.gain(L).gte(1); },
 
       // ---------- Erzeugung (seit 0.10.0, Design des Nutzers) ----------
@@ -283,7 +294,7 @@
         vs.points = ZERO;
         vs.layers[X].lastReset = vs.time;
         lower.forEach(M => { const lm = vs.layers[M]; lm.amt = ZERO; lm.up = {}; lm.lastReset = vs.time; });
-        v.invalidate();
+        v.freeUps(idx);
         const tMax = X === 'A' ? 120 : 1800 * idx;
         let t = 0, best = ZERO, tBest = 0;
         while (t < tMax) {
@@ -335,6 +346,7 @@
           lm.up = kept;
           game.invalidate(); // sonst zählen für die nächste Stufe noch die eben entfernten keep:-Upgrades
         }
+        game.freeUps(idx);
         game.invalidate();
         return true;
       },
