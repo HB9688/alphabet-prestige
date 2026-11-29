@@ -10,6 +10,7 @@
     const maxTime = opts.maxTime || 6 * 3600;
     const f = opts.from;
     const g = AP.createGame(f ? JSON.parse(f.state) : null);
+    if (f && f.best) g.importBest(f.best);
     const s = g.state;
     const dt = opts.dt || 0.5;
     const log = [];
@@ -75,6 +76,8 @@
       // volle passive Erzeugung: nicht mehr einzeln resetten (Protokoll: Spam fällt dann um ~90 %), nur noch per Kettenreset
       if (passiveFull(L)) return false;
       const gain = g.gain(L);
+      // group: Spieler wartet in der obersten Stufe, bis der Reset die ganze Dreiergruppe (bis Index 3k+2) bezahlt
+      if (R.group && L === top && L !== 'A') { const i = g.count(L); return gain.gte(costAhead(L, Math.min(i - i % 3 + 3, 26) - i)); }
       if (L === top && L !== 'A' && g.count(L) < (typeof R.grindUntil === 'object' ? (R.grindUntil[L] ?? 0) : R.grindUntil)) return gain.gte(costAhead(L, R.grindAhead));
       // Auslöser 2: das nächste Upgrade wird durch den Reset bezahlbar (bei sehr starkem Wachstum fällt die Rate nie)
       const amt = g.amt(L), next = g.nextId(L), cost = next ? AP.UPGRADES[next].cost : null;
@@ -95,7 +98,7 @@
     };
     while (s.time < maxTime && !stop) {
       // Snapshot am Anfang des nächsten Durchlaufs → Weiterrechnen ab hier ist exakt gleich
-      if (snapNext) { snapshot = { state: JSON.stringify(s), lastManual: Object.assign({}, lastManual), bought: Object.assign({}, bought), firstReset: Object.assign({}, firstReset), resets: Object.assign({}, resets) }; snapNext = false; }
+      if (snapNext) { snapshot = { state: JSON.stringify(s), lastManual: Object.assign({}, lastManual), bought: Object.assign({}, bought), firstReset: Object.assign({}, firstReset), resets: Object.assign({}, resets), best: g.exportBest() }; snapNext = false; }
       for (const L of Ls) {
         if (!g.isUnlocked(L)) continue;
         let id;
@@ -116,7 +119,7 @@
       if (s.tease) break;
     }
     // endet die Simulation genau am Snapshot-Ereignis, entspricht der Zustand hier dem Anfang des nächsten Durchlaufs
-    if (snapNext) snapshot = { state: JSON.stringify(s), lastManual: Object.assign({}, lastManual), bought: Object.assign({}, bought), firstReset: Object.assign({}, firstReset), resets: Object.assign({}, resets) };
+    if (snapNext) snapshot = { state: JSON.stringify(s), lastManual: Object.assign({}, lastManual), bought: Object.assign({}, bought), firstReset: Object.assign({}, firstReset), resets: Object.assign({}, resets), best: g.exportBest() };
     return { log, bought, firstReset, resets, end: s.time, points: s.points, done: stop, snapshot };
   };
 })(globalThis.AP = globalThis.AP || {});

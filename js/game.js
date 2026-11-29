@@ -174,6 +174,14 @@
       // Zuwachs = Steigung vom vorletzten Messpunkt bis jetzt. Messpunkte entstehen, wenn der Gewinn gestiegen ist
       // (frühestens 0,5 s nach dem letzten): bei stetigem Wachstum (A aus Punkten) alle 0,5 s, bei sprunghaftem
       // (B wächst nur bei A-Resets) an den Sprüngen – so wird nicht zwischen zwei Sprüngen fälschlich „jetzt“ gemeldet.
+      // Messpunkte von bestNow sichern/wiederherstellen (nur für Simulations-Snapshots in tools/, nicht im Spielstand)
+      exportBest() { return JSON.stringify(bestSamples); },
+      importBest(txt) {
+        const o = JSON.parse(txt || '{}');
+        const pt = p => ({ t: p.t, raw: D(p.raw) });
+        Object.keys(bestSamples).forEach(k => delete bestSamples[k]);
+        Object.entries(o).forEach(([L, v]) => { const prev = pt(v.prev), same = v.prev.t === v.last.t; bestSamples[L] = { lr: v.lr, prev, last: same ? prev : pt(v.last) }; });
+      },
       bestNow(L) {
         const lr = s.layers[L].lastReset, ts = s.time - lr;
         const raw = game.rawGain(L);
