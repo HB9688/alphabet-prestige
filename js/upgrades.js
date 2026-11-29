@@ -19,7 +19,7 @@
   const Decimal = globalThis.Decimal;
   // Stärke der ersten Upgrades von B und C (sehr billig, sollen die nächsten Durchläufe deutlich beschleunigen;
   // per Simulation eingestellt – Balance-Tools dürfen AP.EARLY ändern)
-  const EARLY = AP.EARLY = AP.EARLY || { BB: 5, BC: 3, CB: 100, CC: 3 };
+  const EARLY = AP.EARLY = AP.EARLY || { BA: 10, BC: 3, CA: 10, CC: 3 };
 
   const A = [
     { name: 'Generator', kind: 'base', effect: () => 1, desc: 'Erzeugt 1 Punkt pro Sekunde' },
@@ -52,9 +52,10 @@
 
   // B: beschleunigt den A-Durchlauf und erhöht die A-Erzeugung (0.10.0, Grundprinzip des Nutzers)
   const B = [
+    // BA beschleunigt sofort den nächsten A-Durchlauf (Nutzer: erstes Upgrade = Beschleuniger), Auto-Käufer gleich danach
+    { name: 'B-Ernte', kind: 'gain:A', effect: () => EARLY.BA, desc: 'A-Gewinn ×' + EARLY.BA },
     { name: 'Automat A', kind: 'autobuy:A', desc: 'Kauft A-Upgrades automatisch' },
-    { name: 'B-Bonus', kind: 'gain:B', effect: () => EARLY.BB, desc: 'B-Gewinn ×' + EARLY.BB },
-    { name: 'B-Ernte', kind: 'gain:A', effect: () => EARLY.BC, desc: 'A-Gewinn ×' + EARLY.BC },
+    { name: 'B-Bonus', kind: 'gain:B', effect: () => EARLY.BC, desc: 'B-Gewinn ×' + EARLY.BC },
     { name: 'Sammlerstolz', kind: 'mod', target: 'AH', op: 'mul', value: 3, desc: 'Effekt von AH ×3' },
     { name: 'B-Resonanz', kind: 'points', effect: g => g.amt('B').add(1).sqrt(), desc: 'Punkte steigen mit deinen B-Punkten' },
     { name: 'B-Dünger', kind: 'gain:A', effect: g => g.amt('B').add(1).pow(0.3), desc: 'A-Gewinn steigt mit deinen B-Punkten' },
@@ -82,9 +83,9 @@
 
   // C: beschleunigt die A- und B-Durchläufe und erhöht die A- und B-Erzeugung
   const C = [
+    { name: 'C-Ernte', kind: 'gain:B', effect: () => EARLY.CA, desc: 'B-Gewinn ×' + EARLY.CA },
     { name: 'Automat B', kind: 'autobuy:B', desc: 'Kauft B-Upgrades automatisch' },
-    { name: 'C-Bonus', kind: 'gain:C', effect: () => EARLY.CB, desc: 'C-Gewinn ×' + EARLY.CB },
-    { name: 'C-Ernte', kind: 'gain:B', effect: () => EARLY.CC, desc: 'B-Gewinn ×' + EARLY.CC },
+    { name: 'C-Bonus', kind: 'gain:C', effect: () => EARLY.CC, desc: 'C-Gewinn ×' + EARLY.CC },
     { name: 'B-Gespür', kind: 'hint:B', desc: 'Der B-Prestige-Knopf zeigt den besten Reset-Zeitpunkt (rot → grün)' },
     { name: 'Kernfusion', kind: 'mod', target: 'AR', op: 'mul', value: 5, desc: 'Effekt von AR ×5' },
     { name: 'B-Fluss', kind: 'genmul:B', effect: () => 2, desc: 'B-Erzeugung ×2' },
