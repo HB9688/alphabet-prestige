@@ -90,7 +90,7 @@
 
     // onEvent(type, data): optionaler Beobachter für Käufe und Resets (Testprotokoll in ui.js); autoBuying markiert Auto-Käufe
     let autoBuying = false;
-    // Messpunkte für bestNow() je Stufe: { lr: lastReset, t: Spielzeit, raw: ungerundeter Gewinn, v: letztes Urteil }
+    // Messpunkte für bestNow() je Stufe: { lr: lastReset, prev, last: { t: Spielzeit, raw: ungerundeter Gewinn } }
     const bestSamples = {};
     const game = {
       state: s,
@@ -171,18 +171,18 @@
       // Bester Reset-Zeitpunkt (Idee des Nutzers: „resetten, wenn ‚Next reset‘ langsamer steigt“):
       // Reset lohnt sich, sobald der aktuelle Zuwachs des Gewinns pro Sekunde unter den Durchschnitt seit dem
       // letzten Reset fällt (Gewinn ÷ Zeit) – ab dann senkt jede weitere Sekunde den Durchschnitt.
-      // Gemessen über Fenster von 0,5 s, damit das Ergebnis nicht flackert. Für Anzeige (hint:X) und Auto-Reset.
+      // Zuwachs = Steigung vom vorletzten Messpunkt bis jetzt. Messpunkte entstehen, wenn der Gewinn gestiegen ist
+      // (frühestens 0,5 s nach dem letzten): bei stetigem Wachstum (A aus Punkten) alle 0,5 s, bei sprunghaftem
+      // (B wächst nur bei A-Resets) an den Sprüngen – so wird nicht zwischen zwei Sprüngen fälschlich „jetzt“ gemeldet.
       bestNow(L) {
         const lr = s.layers[L].lastReset, ts = s.time - lr;
         const raw = game.rawGain(L);
         let sm = bestSamples[L];
-        if (!sm || sm.lr !== lr) sm = bestSamples[L] = { lr, t: s.time, raw, v: false };
-        if (ts < 0.5 || raw.lt(1)) return false;
-        if (s.time - sm.t >= 0.5) {
-          const marginal = raw.sub(sm.raw).div(s.time - sm.t), avg = raw.div(ts);
-          bestSamples[L] = { lr, t: s.time, raw, v: marginal.lt(avg) };
-        }
-        return bestSamples[L].v;
+        if (!sm || sm.lr !== lr) { const p0 = { t: s.time, raw }; sm = bestSamples[L] = { lr, prev: p0, last: p0 }; }
+        if (raw.gt(sm.last.raw) && s.time - sm.last.t >= 0.5) { sm.prev = sm.last; sm.last = { t: s.time, raw }; }
+        if (ts < 0.5 || raw.lt(1) || sm.prev === sm.last || s.time <= sm.prev.t) return false;
+        const marginal = raw.sub(sm.prev.raw).div(s.time - sm.prev.t), avg = raw.div(ts);
+        return marginal.lt(avg);
       },
       // Anzeige-Ziele für den Reset-Gewinn: unter 100 jeder ganze Punkt, danach feste Stufen 100, 200, 500, 1000 …
       // Liefert [letzte erreichte Stufe, nächste Stufe]; die nächste bleibt stehen, bis sie erreicht ist.

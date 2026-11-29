@@ -79,12 +79,8 @@
       // Auslöser 2: das nächste Upgrade wird durch den Reset bezahlbar (bei sehr starkem Wachstum fällt die Rate nie)
       const amt = g.amt(L), next = g.nextId(L), cost = next ? AP.UPGRADES[next].cost : null;
       if (cost && amt.lt(cost) && amt.add(gain).gte(cost)) return true;
-      const lr = s.layers[L].lastReset;
-      const ts = Math.max(s.time - lr, dt);
-      const rate = gain.div(ts);
-      if (peakAt[L] !== lr) { peakAt[L] = lr; peak[L] = rate; return false; }
-      if (rate.gte(peak[L])) { peak[L] = rate; return false; }
-      return rate.lte(peak[L].mul(1 - R.drop));
+      // sonst: wie der grüne Knopf im Spiel (game.bestNow – „Next reset“ steigt langsamer als im Schnitt)
+      return g.bestNow(L);
     };
     const rateResets = () => {
       let top = 'A';

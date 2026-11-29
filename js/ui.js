@@ -550,7 +550,7 @@
     format: 'alphabet-prestige-log', v: 1, created: new Date().toISOString(),
     legend: {
       open: '[t, Datum, s seit letztem Speichern, Breite, Touch]',
-      r: '[t, Stufe, Gewinn, Bestand vorher, Quelle]',
+      r: '[t, Stufe, Gewinn, Bestand vorher, Quelle, a=Auto-Reset]',
       b: '[t, Upgrade, m=manuell|a=Auto-Kauf (Auto-Käufe nur beim ersten Mal)]',
       s: '[t, Wanduhr s seit Protokollstart, Punkte, Bestände A.., gekaufte Upgrades je Stufe]',
       h: '[t, 1=Fenster versteckt|0=sichtbar]', p: '[t, 1=Pause|0=weiter]',
@@ -578,7 +578,7 @@
   function hookLog(g) {
     if (!tlog) return;
     g.onEvent = (type, d) => {
-      if (type === 'reset') logEv('r', T(), d.L, num(d.gain), num(d.had), num(d.src));
+      if (type === 'reset') { if (d.auto) logEv('r', T(), d.L, num(d.gain), num(d.had), num(d.src), 'a'); else logEv('r', T(), d.L, num(d.gain), num(d.had), num(d.src)); }
       else if (type === 'buy') {
         if (d.auto && tlog.seen[d.id]) return;
         tlog.seen[d.id] = 1;

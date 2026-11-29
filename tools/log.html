@@ -29,7 +29,7 @@ Zeigt dieselbe Tabelle wie <code>sim.html</code> (Abstand zwischen den Käufen, 
     ev.forEach(e => { if (e[0] === 'b' && !(e[2] in first)) first[e[2]] = e[1]; });
     const layers = [...new Set(R.map(e => e[2]).concat(Object.keys(first).map(id => id[0])))].sort();
     const out = ['PROTOKOLL  Version ' + (L.game || '?') + ', gestartet ' + L.created + ', Offline-Fortschritt ' + (L.offline ? 'an' : 'aus'),
-      'Einträge: ' + ev.length + ', Resets: ' + R.length, ''];
+      'Einträge: ' + ev.length + ', Resets: ' + R.length + ' (davon Auto-Reset: ' + R.filter(e => e[6] === 'a').length + ')', ''];
     out.push('ZUSAMMENFASSUNG');
     layers.forEach(S => {
       const fr = R.find(e => e[2] === S);
