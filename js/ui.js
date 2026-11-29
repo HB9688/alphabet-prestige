@@ -327,7 +327,9 @@
 
   // Reset-Hilfe (hint:X): Knopf dezent rot, solange Warten sich lohnt, grün zum besten Zeitpunkt (game.bestNow)
   function hintBtn(el, M) {
-    const on = !!M && game.hasKind('hint:' + M) && game.canReset(M);
+    // bei eingeschaltetem Auto-Reset keine Färbung mehr (vom Nutzer gewünscht)
+    const autoOn = !!M && game.hasKind('autoreset:' + M) && game.state.auto['reset' + M];
+    const on = !!M && !autoOn && game.hasKind('hint:' + M) && game.canReset(M);
     const best = on && game.bestNow(M);
     el.classList.toggle('reset-best', best);
     el.classList.toggle('reset-wait', on && !best);
