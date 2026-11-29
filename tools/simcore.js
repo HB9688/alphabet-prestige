@@ -76,8 +76,9 @@
       // volle passive Erzeugung: nicht mehr einzeln resetten (Protokoll: Spam fällt dann um ~90 %), nur noch per Kettenreset
       if (passiveFull(L)) return false;
       const gain = g.gain(L);
-      // group: Spieler wartet in der obersten Stufe, bis der Reset die ganze Dreiergruppe (bis Index 3k+2) bezahlt
-      if (R.group && L === top && L !== 'A') { const i = g.count(L); return gain.gte(costAhead(L, Math.min(i - i % 3 + 3, 26) - i)); }
+      // group: Spieler wartet in der obersten Stufe, bis der Reset die ganze Gruppe bezahlt – erste Gruppe nur xA
+      // (erster Reset der neuen Stufe), danach Dreiergruppen xB–xD, xE–xG, … (Dreier-Regel des Nutzers)
+      if (R.group && L === top && L !== 'A') { const i = g.count(L), end = i === 0 ? 1 : Math.min(1 + Math.floor((i - 1) / 3) * 3 + 3, 26); return gain.gte(costAhead(L, end - i)); }
       if (L === top && L !== 'A' && g.count(L) < (typeof R.grindUntil === 'object' ? (R.grindUntil[L] ?? 0) : R.grindUntil)) return gain.gte(costAhead(L, R.grindAhead));
       // Auslöser 2: das nächste Upgrade wird durch den Reset bezahlbar (bei sehr starkem Wachstum fällt die Rate nie)
       const amt = g.amt(L), next = g.nextId(L), cost = next ? AP.UPGRADES[next].cost : null;
