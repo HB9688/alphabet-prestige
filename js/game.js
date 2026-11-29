@@ -12,9 +12,9 @@
   // Reset-Gewinn: floor((Quelle / req) ^ exp × Multiplikatoren)
   const LAYERS = {
     A: { source: null, req: D(10), exp: 0.5 },
-    B: { source: 'A', req: D(7.1e10), exp: 0.25 },
-    C: { source: 'B', req: D(31), exp: 0.25 },
-    D: { source: 'C', req: D(120), exp: 0.25 }
+    B: { source: 'A', req: D(3.5e11), exp: 0.25 },
+    C: { source: 'B', req: D(9.6e4), exp: 0.25 },
+    D: { source: 'C', req: D(3.1e5), exp: 0.25 }
   };
 
   // Meilensteine: dauerhafte Boni, sobald eine Bedingung erreicht ist (überstehen jeden Reset).
