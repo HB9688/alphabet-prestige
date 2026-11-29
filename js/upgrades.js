@@ -139,11 +139,12 @@
     { name: 'Tor zu E', kind: 'unlock:E', desc: 'Schaltet die Prestigestufe E frei (folgt bald)' }
   ];
 
-  // Kosten in Punkten der jeweiligen Stufe – 0.10.0: vorläufig, werden nach dem Umbau neu eingestellt.
+  // Kosten in Punkten der jeweiligen Stufe. 0.10.0: B/C nach der Dreier-Regel des Nutzers eingestellt (Node-Tuner tuneRuns:
+  // je Gruppe 1. Upgrade nach T1, 2. nach +1 min, 3. nach +3 min eines Durchlaufs); D ist vorerst nicht im Spiel.
   const COSTS = {
     A: [0, 1, 4, 8, 10, 33, 57, 160, 450, 940, 2000, 8400, 2.1e4, 1e5, 1.7e5, 1.1e6, 8.1e6, 2.5e7, 2.1e8, 2.5e9, 1e10, 1.5e11, 7.1e12, 3.3e13, 1.3e15, 7.3e16],
-    B: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 750, 3400, 8700, 1.1e4, 3.5e4, 7e4, 3.6e5, 9.1e5, 2.3e6, 1.1e7, 2.3e7, 1.5e8, 1.7e9, 2.4e10, 7.6e10],
-    C: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 30, 1000, 4600, 6900, 1.9e4, 3.9e4, 8.3e4, 2.4e5, 2.7e6, 5.3e6, 7.6e7, 3e8, 4.3e9, 2.3e11, 4.2e12],
+    B: [310, 36, 54, 4, 4, 350, 95, 380, 300, 1600, 330, 470, 8200, 1100, 1800, 5.2e4, 7400, 1e4, 5.4e5, 7e4, 1e5, 3.9e6, 4.8e5, 7.7e5, 2e8, 3e7],
+    C: [52, 3, 4, 5, 1, 1, 4, 1, 1, 5, 1, 1, 9, 1800, 40, 1.1e5, 2e4, 1.9e4, 1.2e6, 1.8e5, 2e5, 8.3e7, 9.7e6, 1.5e7, 2.5e9, 3.7e8],
     D: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 6, 19, 110, 1500, 4100, 7100, 7100, 1.3e4, 1.8e5, 3.7e5, 5.1e5, 5.1e5, 5.1e5, 3.1e7, 3.1e7]
   };
 
