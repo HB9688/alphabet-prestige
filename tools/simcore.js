@@ -116,6 +116,7 @@
         if (gain.gte(AP.Decimal.max(1, amt)) || (cost && amt.lt(cost) && amt.add(gain).gte(cost))) doReset(L, gain);
       }
       g.tick(dt);
+      if (opts.onStep) opts.onStep(g, s);
       if (s.tease) break;
     }
     // endet die Simulation genau am Snapshot-Ereignis, entspricht der Zustand hier dem Anfang des nächsten Durchlaufs

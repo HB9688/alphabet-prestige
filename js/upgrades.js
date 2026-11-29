@@ -10,6 +10,7 @@
 //   'autobuy:X' – schaltet Auto-Kauf für Stufe X frei
 //   'hint:X'    – Reset-Knöpfe von X zeigen den besten Reset-Zeitpunkt (rot → grün, game.bestNow)
 //   'autoreset:X' – setzt X automatisch zum besten Zeitpunkt zurück (game.bestNow)
+//   'genmul:X'  – Erzeugung von X × Wert (Erzeugung startet mit dem Tor-Upgrade xZ, Feld gen: 'X')
 //   'passive:X' – Anteil des Reset-Gewinns von X, der pro Sekunde passiv gutgeschrieben wird (seit 0.9.0 ungenutzt)
 //   'unlock:X'  – schaltet die nächste Prestigestufe X frei
 // effect(g) liefert den Basiswert; g ist die Spiel-API (siehe game.js).
@@ -43,24 +44,25 @@
     { name: 'Potenz', kind: 'pow', effect: () => 1.05, desc: 'Punkte/s ^1,05' },
     { name: 'Zehnfache Ernte', kind: 'gain:A', effect: () => 10, desc: 'A-Gewinn ×10' },
     { name: 'Hundertfach', kind: 'points', effect: () => 100, desc: 'Punkte ×100' },
-    { name: 'Tor zu B', kind: 'unlock:B', desc: 'Schaltet die Prestigestufe B frei' }
+    { name: 'Tor zu B', kind: 'unlock:B', gen: 'A', desc: 'Schaltet die Prestigestufe B frei – ab jetzt werden A-Punkte automatisch erzeugt (kein A-Reset mehr)' }
   ];
 
+  // B: beschleunigt den A-Durchlauf und erhöht die A-Erzeugung (0.10.0, Grundprinzip des Nutzers)
   const B = [
+    { name: 'Automat A', kind: 'autobuy:A', desc: 'Kauft A-Upgrades automatisch' },
     { name: 'B-Bonus', kind: 'points', effect: () => 5, desc: 'Punkte ×5' },
     { name: 'B-Ernte', kind: 'gain:A', effect: () => 3, desc: 'A-Gewinn ×3' },
-    { name: 'Gedächtnis', kind: 'keep:A', effect: () => 8, desc: 'AA–AH bleiben beim B-Reset erhalten' },
     { name: 'Sammlerstolz', kind: 'mod', target: 'AH', op: 'mul', value: 3, desc: 'Effekt von AH ×3' },
     { name: 'B-Resonanz', kind: 'points', effect: g => g.amt('B').add(1).sqrt(), desc: 'Punkte steigen mit deinen B-Punkten' },
     { name: 'B-Dünger', kind: 'gain:A', effect: g => g.amt('B').add(1).pow(0.3), desc: 'A-Gewinn steigt mit deinen B-Punkten' },
-    { name: 'Automat A', kind: 'autobuy:A', desc: 'Kauft A-Upgrades automatisch' },
     { name: 'A-Gespür', kind: 'hint:A', desc: 'Der A-Prestige-Knopf zeigt den besten Reset-Zeitpunkt (rot → grün)' },
+    { name: 'A-Fluss', kind: 'genmul:A', effect: () => 2, desc: 'A-Erzeugung ×2' },
     { name: 'Quadratischer Selbstbezug', kind: 'mod', target: 'AF', op: 'pow', value: 2, desc: 'Effekt von AF ^2' },
     { name: 'A-Automatik', kind: 'autoreset:A', desc: 'Setzt A automatisch zum besten Zeitpunkt zurück' },
-    { name: 'Totales Gedächtnis', kind: 'keep:A', effect: () => 26, desc: 'Alle A-Upgrades bleiben beim B-Reset erhalten' },
-    { name: 'Upgrade-Masse', kind: 'points', effect: g => 1 + g.count('A') + g.count('B'), desc: 'Punkte × (1 + gekaufte A- und B-Upgrades)' },
     { name: 'Doppelte B-Ernte', kind: 'gain:B', effect: () => 2, desc: 'B-Gewinn ×2' },
+    { name: 'Upgrade-Masse', kind: 'points', effect: g => 1 + g.count('A') + g.count('B'), desc: 'Punkte × (1 + gekaufte A- und B-Upgrades)' },
     { name: 'Kernspaltung', kind: 'mod', target: 'AR', op: 'mul', value: 3, desc: 'Effekt von AR ×3' },
+    { name: 'A-Strom', kind: 'genmul:A', effect: () => 5, desc: 'A-Erzeugung ×5' },
     { name: 'B-Fünfzigfach', kind: 'points', effect: () => 50, desc: 'Punkte ×50' },
     { name: 'B-Fünffachernte', kind: 'gain:A', effect: () => 5, desc: 'A-Gewinn ×5' },
     { name: 'A-Echo in B', kind: 'gain:B', effect: g => 1 + g.amt('A').add(1).log10() / 10, desc: 'B-Gewinn steigt mit deinen A-Punkten' },
@@ -70,38 +72,39 @@
     { name: 'Hundert-Echo', kind: 'mod', target: 'AY', op: 'mul', value: 10, desc: 'Effekt von AY ×10' },
     { name: 'B-Zins', kind: 'gain:A', effect: g => g.amt('B').add(1).pow(0.2), desc: 'A-Gewinn steigt erneut mit deinen B-Punkten' },
     { name: 'Tausendfach', kind: 'points', effect: () => 1000, desc: 'Punkte ×1000' },
+    { name: 'A-Flut', kind: 'genmul:A', effect: () => 10, desc: 'A-Erzeugung ×10' },
     { name: 'Fünffache B-Ernte', kind: 'gain:B', effect: () => 5, desc: 'B-Gewinn ×5' },
-    { name: 'Ernte-Echo', kind: 'mod', target: 'BM', op: 'mul', value: 2, desc: 'Effekt von BM ×2' },
-    { name: 'Tor zu C', kind: 'unlock:C', desc: 'Schaltet die Prestigestufe C frei' }
+    { name: 'Tor zu C', kind: 'unlock:C', gen: 'B', desc: 'Schaltet die Prestigestufe C frei – ab jetzt werden B-Punkte automatisch erzeugt (kein B-Reset mehr)' }
   ];
 
+  // C: beschleunigt die A- und B-Durchläufe und erhöht die A- und B-Erzeugung
   const C = [
+    { name: 'Automat B', kind: 'autobuy:B', desc: 'Kauft B-Upgrades automatisch' },
     { name: 'C-Bonus', kind: 'points', effect: () => 100, desc: 'Punkte ×100' },
     { name: 'C-Ernte', kind: 'gain:B', effect: () => 3, desc: 'B-Gewinn ×3' },
-    { name: 'Langzeitgedächtnis', kind: 'keep:B', effect: () => 11, desc: 'BA–BK bleiben beim C-Reset erhalten' },
     { name: 'B-Gespür', kind: 'hint:B', desc: 'Der B-Prestige-Knopf zeigt den besten Reset-Zeitpunkt (rot → grün)' },
     { name: 'Kernfusion', kind: 'mod', target: 'AR', op: 'mul', value: 5, desc: 'Effekt von AR ×5' },
-    { name: 'B-Automatik', kind: 'autoreset:B', desc: 'Setzt B automatisch zum besten Zeitpunkt zurück' },
+    { name: 'B-Fluss', kind: 'genmul:B', effect: () => 2, desc: 'B-Erzeugung ×2' },
     { name: 'C-Resonanz', kind: 'points', effect: g => g.amt('C').add(1), desc: 'Punkte × (C-Punkte + 1)' },
     { name: 'C-Dünger', kind: 'gain:B', effect: g => g.amt('C').add(1).sqrt(), desc: 'B-Gewinn steigt mit deinen C-Punkten' },
-    { name: 'Automat B', kind: 'autobuy:B', desc: 'Kauft B-Upgrades automatisch' },
-    { name: 'A-Strom', kind: 'gain:A', effect: () => 10, desc: 'A-Gewinn ×10' },
-    { name: 'Totales Langzeitgedächtnis', kind: 'keep:B', effect: () => 26, desc: 'Alle B-Upgrades bleiben beim C-Reset erhalten' },
-    { name: 'B-Strom', kind: 'gain:B', effect: () => 5, desc: 'B-Gewinn ×5' },
+    { name: 'B-Automatik', kind: 'autoreset:B', desc: 'Setzt B automatisch zum besten Zeitpunkt zurück' },
+    { name: 'A-Zehnfachernte', kind: 'gain:A', effect: () => 10, desc: 'A-Gewinn ×10' },
     { name: 'Doppelte C-Ernte', kind: 'gain:C', effect: () => 2, desc: 'C-Gewinn ×2' },
+    { name: 'B-Strom', kind: 'gain:B', effect: () => 5, desc: 'B-Gewinn ×5' },
     { name: 'C-Tausendfach', kind: 'points', effect: () => 1000, desc: 'Punkte ×1000' },
+    { name: 'A-Quelle', kind: 'genmul:A', effect: () => 10, desc: 'A-Erzeugung ×10' },
     { name: 'Zehntausendfach', kind: 'points', effect: () => 1e4, desc: 'Punkte ×10.000' },
     { name: 'Massenquadrat', kind: 'mod', target: 'BL', op: 'pow', value: 2, desc: 'Effekt von BL ^2' },
     { name: 'C-Hundertfachernte', kind: 'gain:A', effect: () => 100, desc: 'A-Gewinn ×100' },
     { name: 'C-Zehnfachernte', kind: 'gain:B', effect: () => 10, desc: 'B-Gewinn ×10' },
     { name: 'B-Echo in C', kind: 'gain:C', effect: g => 1 + g.amt('B').add(1).log10() / 5, desc: 'C-Gewinn steigt mit deinen B-Punkten' },
-    { name: 'Strom-Echo', kind: 'mod', target: 'CJ', op: 'mul', value: 10, desc: 'Effekt von CJ ×10' },
+    { name: 'B-Quelle', kind: 'genmul:B', effect: () => 5, desc: 'B-Erzeugung ×5' },
     { name: 'Große Potenz', kind: 'pow', effect: () => 1.1, desc: 'Punkte/s ^1,1' },
     { name: 'Dreifache C-Ernte', kind: 'gain:C', effect: () => 3, desc: 'C-Gewinn ×3' },
     { name: 'Potenz-Echo', kind: 'mod', target: 'AW', op: 'pow', value: 2, desc: 'Effekt von AW ^2' },
     { name: 'C-Zins', kind: 'gain:B', effect: g => g.amt('C').add(1).pow(0.3), desc: 'B-Gewinn steigt erneut mit deinen C-Punkten' },
     { name: 'Fünffache C-Ernte', kind: 'gain:C', effect: () => 5, desc: 'C-Gewinn ×5' },
-    { name: 'Tor zu D', kind: 'unlock:D', desc: 'Schaltet die Prestigestufe D frei' }
+    { name: 'Tor zu D', kind: 'unlock:D', gen: 'C', desc: 'Schaltet die Prestigestufe D frei (folgt bald) – ab jetzt werden C-Punkte automatisch erzeugt' }
   ];
 
   // Summe aller gekauften Upgrades (für DY)
@@ -136,14 +139,7 @@
     { name: 'Tor zu E', kind: 'unlock:E', desc: 'Schaltet die Prestigestufe E frei (folgt bald)' }
   ];
 
-  // Kosten in Punkten der jeweiligen Stufe (0.9.0: per Simulation des Nutzer-Spielstils „rate“ getunt,
-  // Ziel A 40 / B 55 / C 65 / D 80 min; xA–xK von Hand 1,1,1,1,2,2,2,3,3,4,5 für Schübe am Stufenanfang).
-  // Kosten in Punkten der jeweiligen Stufe (0.9.0: per Simulation des Nutzer-Spielstils „rate“ getunt,
-  // Ziel A 40 / B 55 / C 65 / D 80 min; xA–xK von Hand 1,1,1,1,2,2,2,3,3,4,5 für Schübe am Stufenanfang).
-  // Kosten in Punkten der jeweiligen Stufe (0.9.0: per Simulation des Nutzer-Spielstils „rate“ getunt,
-  // Ziel A 40 / B 55 / C 65 / D 80 min; xA–xK von Hand 1,1,1,1,2,2,2,3,3,4,5 für Schübe am Stufenanfang).
-  // Kosten in Punkten der jeweiligen Stufe (0.9.0: per Simulation des Nutzer-Spielstils „rate“ getunt,
-  // Ziel A 40 / B 55 / C 65 / D 80 min; xA–xK von Hand 1,1,1,1,2,2,2,3,3,4,5 für Schübe am Stufenanfang).
+  // Kosten in Punkten der jeweiligen Stufe – 0.10.0: vorläufig, werden nach dem Umbau neu eingestellt.
   const COSTS = {
     A: [0, 1, 4, 8, 10, 33, 57, 160, 450, 940, 2000, 8400, 2.1e4, 1e5, 1.7e5, 1.1e6, 8.1e6, 2.5e7, 2.1e8, 2.5e9, 1e10, 1.5e11, 7.1e12, 3.3e13, 1.3e15, 7.3e16],
     B: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 750, 3400, 8700, 1.1e4, 3.5e4, 7e4, 3.6e5, 9.1e5, 2.3e6, 1.1e7, 2.3e7, 1.5e8, 1.7e9, 2.4e10, 7.6e10],
@@ -153,7 +149,8 @@
 
   AP.UPGRADES = {};
   AP.UPGRADE_ORDER = {};
-  [['A', A], ['B', B], ['C', C], ['D', Dl]].forEach(([layer, list]) => {
+  // Stufe D (alter Entwurf Dl) ist vorerst nicht im Spiel – wird nach dem Umbau von A–C neu gebaut
+  [['A', A], ['B', B], ['C', C]].forEach(([layer, list]) => {
     AP.UPGRADE_ORDER[layer] = [];
     list.forEach((u, i) => {
       const id = layer + AP.LETTERS[i];
