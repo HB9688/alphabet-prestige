@@ -106,7 +106,7 @@
       ['Fivefold', 'Points ×5'],
       ['Amplified Resonance', 'AC effect ^1.4'],
       ['Triple Harvest', 'A gain ×3'],
-      ['Patience', 'Points increase with time since the last A reset'],
+      ['Patience', 'Points up to ×3 – grows during the first seconds after an A reset'],
       ['Tenfold', 'Points ×10'],
       ['Harvest Helper', 'A gain × square root of A upgrades bought'],
       ['Fourfold', 'Points ×4'],

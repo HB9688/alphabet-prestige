@@ -30,7 +30,7 @@
     { name: 'Fünffach', kind: 'points', effect: () => 5, desc: 'Punkte ×5' },
     { name: 'Verstärkte Resonanz', kind: 'mod', target: 'AC', op: 'pow', value: 1.4, desc: 'Effekt von AC ^1,4' },
     { name: 'Dreifache Ernte', kind: 'gain:A', effect: () => 3, desc: 'A-Gewinn ×3' },
-    { name: 'Geduld', kind: 'points', effect: g => Math.sqrt(1 + g.timeSince('A') / 10), desc: 'Punkte steigen mit der Zeit seit dem letzten A-Reset' },
+    { name: 'Geduld', kind: 'points', effect: g => 3 * Math.pow(1 - Math.exp(-g.timeSince('A')), 2), desc: 'Punkte bis ×3 – steigt in den ersten Sekunden nach einem A-Reset' },
     { name: 'Zehnfach', kind: 'points', effect: () => 10, desc: 'Punkte ×10' },
     { name: 'Erntehelfer', kind: 'gain:A', effect: g => Math.sqrt(g.count('A')), desc: 'A-Gewinn × Wurzel der gekauften A-Upgrades' },
     { name: 'Vierfach', kind: 'points', effect: () => 4, desc: 'Punkte ×4' },

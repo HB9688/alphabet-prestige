@@ -57,6 +57,7 @@
         'Auto buy can be switched off in the header of the upgrade list.',
         'The game saves automatically every 10 s – use Export in the settings menu for a backup.',
         'Pause stops everything, including the play time in the statistics.',
+        'After an A reset it pays to wait about 2 s (AN “Patience”).',
         'Once a layer generates 100% per second passively, resetting it by hand is no longer worth it: a reset then gives at most what passive generation adds in the same time (up to 1 s).',
         'Milestones (e.g. your first D reset) give permanent bonuses that survive every reset.',
         'Up to 8 h of absence are counted at half speed when you come back (not while paused).'
@@ -79,6 +80,7 @@
         'Auto-Kauf lässt sich im Kopf der Upgrade-Liste abschalten.',
         'Der Spielstand speichert alle 10 s automatisch – mit Export im Zahnrad-Menü sicherst du ihn.',
         'Pause hält alles an, auch die Spielzeit in der Statistik.',
+        'Nach einem A-Reset lohnt es sich, etwa 2 s zu warten (AN „Geduld“).',
         'Sobald eine Stufe 100 % pro Sekunde passiv erzeugt, lohnt sich ihr Reset von Hand nicht mehr: Er bringt dann höchstens so viel, wie die passive Erzeugung in derselben Zeit liefert (bis 1 s).',
         'Meilensteine (z. B. dein erster D-Reset) geben dauerhafte Boni, die jeden Reset überstehen.',
         'Bis zu 8 h Abwesenheit werden beim Zurückkommen mit halber Geschwindigkeit angerechnet (nicht während der Pause).'
