@@ -53,7 +53,7 @@
   // B: beschleunigt den A-Durchlauf und erhöht die A-Erzeugung (0.10.0, Grundprinzip des Nutzers)
   const B = [
     { name: 'Automat A', kind: 'autobuy:A', desc: 'Kauft A-Upgrades automatisch' },
-    { name: 'B-Bonus', kind: 'points', effect: () => EARLY.BB, desc: 'Punkte ×' + EARLY.BB },
+    { name: 'B-Bonus', kind: 'gain:B', effect: () => EARLY.BB, desc: 'B-Gewinn ×' + EARLY.BB },
     { name: 'B-Ernte', kind: 'gain:A', effect: () => EARLY.BC, desc: 'A-Gewinn ×' + EARLY.BC },
     { name: 'Sammlerstolz', kind: 'mod', target: 'AH', op: 'mul', value: 3, desc: 'Effekt von AH ×3' },
     { name: 'B-Resonanz', kind: 'points', effect: g => g.amt('B').add(1).sqrt(), desc: 'Punkte steigen mit deinen B-Punkten' },
@@ -83,7 +83,7 @@
   // C: beschleunigt die A- und B-Durchläufe und erhöht die A- und B-Erzeugung
   const C = [
     { name: 'Automat B', kind: 'autobuy:B', desc: 'Kauft B-Upgrades automatisch' },
-    { name: 'C-Bonus', kind: 'points', effect: () => EARLY.CB, desc: 'Punkte ×' + EARLY.CB },
+    { name: 'C-Bonus', kind: 'gain:C', effect: () => EARLY.CB, desc: 'C-Gewinn ×' + EARLY.CB },
     { name: 'C-Ernte', kind: 'gain:B', effect: () => EARLY.CC, desc: 'B-Gewinn ×' + EARLY.CC },
     { name: 'B-Gespür', kind: 'hint:B', desc: 'Der B-Prestige-Knopf zeigt den besten Reset-Zeitpunkt (rot → grün)' },
     { name: 'Kernfusion', kind: 'mod', target: 'AR', op: 'mul', value: 5, desc: 'Effekt von AR ×5' },
