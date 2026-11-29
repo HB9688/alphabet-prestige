@@ -124,7 +124,7 @@
       ['Power', 'Points/s ^1.05'],
       ['Tenfold Harvest', 'A gain ×10'],
       ['Hundredfold', 'Points ×100'],
-      ['Gate to B', 'Unlocks prestige layer B – from now on A points are generated automatically (no more A resets)']
+      ['Gate to B', 'Unlocks prestige layer B – from now on A points are generated automatically (no more A resets); uses up your A points']
     ],
     B: [
       ['Automaton A', 'Buys A upgrades automatically'],
@@ -152,7 +152,7 @@
       ['Thousandfold', 'Points ×1000'],
       ['A Flood', 'A generation ×10'],
       ['Fivefold B Harvest', 'B gain ×5'],
-      ['Gate to C', 'Unlocks prestige layer C – from now on B points are generated automatically (no more B resets)']
+      ['Gate to C', 'Unlocks prestige layer C – from now on B points are generated automatically (no more B resets); uses up your B points']
     ],
     C: [
       ['Automaton B', 'Buys B upgrades automatically'],
@@ -180,7 +180,7 @@
       ['Power Echo', 'AW effect ^2'],
       ['C Interest', 'B gain increases again with your C points'],
       ['Fivefold C Harvest', 'C gain ×5'],
-      ['Gate to D', 'Unlocks prestige layer D (coming soon) – from now on C points are generated automatically']
+      ['Gate to D', 'Unlocks prestige layer D (coming soon) – from now on C points are generated automatically; uses up your C points']
     ],
     D: [
       ['Millionfold', 'Points ×1,000,000'],

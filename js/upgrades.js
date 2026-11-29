@@ -17,6 +17,9 @@
 (function (AP) {
   // Bestände (g.amt, g.points) sind Decimal: .add/.pow/.sqrt/.log10 benutzen; .log10() liefert eine normale Zahl.
   const Decimal = globalThis.Decimal;
+  // Stärke der ersten Upgrades von B und C (sehr billig, sollen die nächsten Durchläufe deutlich beschleunigen;
+  // per Simulation eingestellt – Balance-Tools dürfen AP.EARLY ändern)
+  const EARLY = AP.EARLY = AP.EARLY || { BB: 5, BC: 3, CB: 100, CC: 3 };
 
   const A = [
     { name: 'Generator', kind: 'base', effect: () => 1, desc: 'Erzeugt 1 Punkt pro Sekunde' },
@@ -44,14 +47,14 @@
     { name: 'Potenz', kind: 'pow', effect: () => 1.05, desc: 'Punkte/s ^1,05' },
     { name: 'Zehnfache Ernte', kind: 'gain:A', effect: () => 10, desc: 'A-Gewinn ×10' },
     { name: 'Hundertfach', kind: 'points', effect: () => 100, desc: 'Punkte ×100' },
-    { name: 'Tor zu B', kind: 'unlock:B', gen: 'A', desc: 'Schaltet die Prestigestufe B frei – ab jetzt werden A-Punkte automatisch erzeugt (kein A-Reset mehr)' }
+    { name: 'Tor zu B', kind: 'unlock:B', gen: 'A', desc: 'Schaltet die Prestigestufe B frei – ab jetzt werden A-Punkte automatisch erzeugt (kein A-Reset mehr); deine A-Punkte werden dafür verbraucht' }
   ];
 
   // B: beschleunigt den A-Durchlauf und erhöht die A-Erzeugung (0.10.0, Grundprinzip des Nutzers)
   const B = [
     { name: 'Automat A', kind: 'autobuy:A', desc: 'Kauft A-Upgrades automatisch' },
-    { name: 'B-Bonus', kind: 'points', effect: () => 5, desc: 'Punkte ×5' },
-    { name: 'B-Ernte', kind: 'gain:A', effect: () => 3, desc: 'A-Gewinn ×3' },
+    { name: 'B-Bonus', kind: 'points', effect: () => EARLY.BB, desc: 'Punkte ×' + EARLY.BB },
+    { name: 'B-Ernte', kind: 'gain:A', effect: () => EARLY.BC, desc: 'A-Gewinn ×' + EARLY.BC },
     { name: 'Sammlerstolz', kind: 'mod', target: 'AH', op: 'mul', value: 3, desc: 'Effekt von AH ×3' },
     { name: 'B-Resonanz', kind: 'points', effect: g => g.amt('B').add(1).sqrt(), desc: 'Punkte steigen mit deinen B-Punkten' },
     { name: 'B-Dünger', kind: 'gain:A', effect: g => g.amt('B').add(1).pow(0.3), desc: 'A-Gewinn steigt mit deinen B-Punkten' },
@@ -74,14 +77,14 @@
     { name: 'Tausendfach', kind: 'points', effect: () => 1000, desc: 'Punkte ×1000' },
     { name: 'A-Flut', kind: 'genmul:A', effect: () => 10, desc: 'A-Erzeugung ×10' },
     { name: 'Fünffache B-Ernte', kind: 'gain:B', effect: () => 5, desc: 'B-Gewinn ×5' },
-    { name: 'Tor zu C', kind: 'unlock:C', gen: 'B', desc: 'Schaltet die Prestigestufe C frei – ab jetzt werden B-Punkte automatisch erzeugt (kein B-Reset mehr)' }
+    { name: 'Tor zu C', kind: 'unlock:C', gen: 'B', desc: 'Schaltet die Prestigestufe C frei – ab jetzt werden B-Punkte automatisch erzeugt (kein B-Reset mehr); deine B-Punkte werden dafür verbraucht' }
   ];
 
   // C: beschleunigt die A- und B-Durchläufe und erhöht die A- und B-Erzeugung
   const C = [
     { name: 'Automat B', kind: 'autobuy:B', desc: 'Kauft B-Upgrades automatisch' },
-    { name: 'C-Bonus', kind: 'points', effect: () => 100, desc: 'Punkte ×100' },
-    { name: 'C-Ernte', kind: 'gain:B', effect: () => 3, desc: 'B-Gewinn ×3' },
+    { name: 'C-Bonus', kind: 'points', effect: () => EARLY.CB, desc: 'Punkte ×' + EARLY.CB },
+    { name: 'C-Ernte', kind: 'gain:B', effect: () => EARLY.CC, desc: 'B-Gewinn ×' + EARLY.CC },
     { name: 'B-Gespür', kind: 'hint:B', desc: 'Der B-Prestige-Knopf zeigt den besten Reset-Zeitpunkt (rot → grün)' },
     { name: 'Kernfusion', kind: 'mod', target: 'AR', op: 'mul', value: 5, desc: 'Effekt von AR ×5' },
     { name: 'B-Fluss', kind: 'genmul:B', effect: () => 2, desc: 'B-Erzeugung ×2' },
@@ -104,7 +107,7 @@
     { name: 'Potenz-Echo', kind: 'mod', target: 'AW', op: 'pow', value: 2, desc: 'Effekt von AW ^2' },
     { name: 'C-Zins', kind: 'gain:B', effect: g => g.amt('C').add(1).pow(0.3), desc: 'B-Gewinn steigt erneut mit deinen C-Punkten' },
     { name: 'Fünffache C-Ernte', kind: 'gain:C', effect: () => 5, desc: 'C-Gewinn ×5' },
-    { name: 'Tor zu D', kind: 'unlock:D', gen: 'C', desc: 'Schaltet die Prestigestufe D frei (folgt bald) – ab jetzt werden C-Punkte automatisch erzeugt' }
+    { name: 'Tor zu D', kind: 'unlock:D', gen: 'C', desc: 'Schaltet die Prestigestufe D frei (folgt bald) – ab jetzt werden C-Punkte automatisch erzeugt; deine C-Punkte werden dafür verbraucht' }
   ];
 
   // Summe aller gekauften Upgrades (für DY)

@@ -241,6 +241,8 @@
         const u = UP[id];
         s.layers[u.layer].amt = game.amt(u.layer).sub(u.cost);
         s.layers[u.layer].up[id] = true;
+        // Tor (Feld gen, Nutzer): verbraucht den Vorrat dieser Stufe – die nächste Stufe beginnt bei 0, ab jetzt läuft die Erzeugung
+        if (u.gen) s.layers[u.layer].amt = ZERO;
         s.stats.buys++;
         if (game.onEvent && !opts.virtual) game.onEvent('buy', { id, auto: autoBuying });
         s.revealed[u.layer] = Math.max(s.revealed[u.layer], u.index + 3);
