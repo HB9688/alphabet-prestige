@@ -78,7 +78,11 @@ Browser-Idle-/Prestige-Spiel. Jeder Buchstabe A–Z ist eine Prestigestufe mit j
 
 **Zielzeiten (vom Nutzer festgelegt):** für einen aktiven Spieler A 40 / B 55 / C 65 min (D folgt; früher A–D ~4 h). **Dreier-Regel** innerhalb eines Durchlaufs (siehe Spielmechanik). Spam soll nicht nötig sein.
 
-**0.10.0 (Simulation, Spieler `group`: resettet die oberste Stufe erst, wenn die ganze Dreiergruppe bezahlbar ist; untere Stufen zum besten Zeitpunkt):** AZ 40:29 · BZ 1:33 h · CZ 2:40 h. B: alle ~6 min ein Reset mit 3 Upgrades, C: alle ~7 min (CJ–CL einmal 11 min). Max. 3 Upgrades pro Reset eingehalten. Warten lohnt sich deutlich: wer nach AZ sofort nur BA kauft, braucht für den nächsten B-Punkt ~16 min, wer 3 min auf BA–BC wartet, ist viel schneller. `req` C ist mit 0,01 sehr klein (sonst gibt es am Anfang von C zu wenig C-Punkte, weil jeder C-Durchlauf A und B neu spielt).
+**0.10.0 (Simulation, Spieler `group`: erster Reset einer neuen Stufe kauft nur xA, danach wartet er auf ganze Dreiergruppen; untere Stufen zum besten Zeitpunkt):** AZ 40:29 · BZ 1:30 h · CZ 2:26 h; neue Upgrades je Reset in B und C genau 1, 3, 3, …, 3, 1; Gruppen B ~6 min, C ~7 min.
+- **Formel seit 0.10.0:** B und C wachsen wie A mit der **Quadratwurzel** (exp 0,5 statt 0,25) – mit der 4. Wurzel brauchte eine bei 0 beginnende Stufe 81× so viel Quelle für 3 statt 1 Punkt (zweite Gruppe 50–230 min).
+- **Tor verbraucht den Vorrat** (`buy()`, Feld `gen`): neue Stufe beginnt bei 0 (Nutzer).
+- **Erstes Upgrade = Beschleuniger** (Nutzer): BA „B-Ernte“ A-Gewinn ×100, CA „C-Ernte“ A-Gewinn ×10.000 (per Simulation; C-Ernte als B-Gewinn ×10⁸ half nicht, weil jeder C-Durchlauf A und B neu spielt). Auto-Käufer direkt danach (BB, CB). Werte in `AP.EARLY` (upgrades.js).
+- **Offen:** In B ist „sofort jedes Upgrade kaufen“ schneller (BZ 1:06 h) als Warten auf die Gruppe – die Regel „Warten muss sich lohnen“ ist mit gleich teuren Upgrades in einer Gruppe nicht erfüllt. In C bleibt „sofort kaufen“ dagegen stecken.
 
 **Spielstil des Nutzers** (Testprotokolle 0.8.1/0.9.0 und eigene Beschreibung): „Ich resette, wenn ‚Next reset‘ langsamer steigt“ (= `bestNow`), vorher untere Stufen einsammeln (Kettenreset), neue Stufe erst resetten, wenn es für mehrere Upgrades reicht. Simulationsmodell `rate` folgt genau dem grünen Knopf.
 

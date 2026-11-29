@@ -127,7 +127,7 @@
       ['Gate to B', 'Unlocks prestige layer B – from now on A points are generated automatically (no more A resets); uses up your A points']
     ],
     B: [
-      ['B Harvest', 'A gain ×10'],
+      ['B Harvest', 'A gain ×100'],
       ['Automaton A', 'Buys A upgrades automatically'],
       ['B Bonus', 'B gain ×3'],
       ["Collector's Pride", 'AH effect ×3'],
@@ -155,7 +155,7 @@
       ['Gate to C', 'Unlocks prestige layer C – from now on B points are generated automatically (no more B resets); uses up your B points']
     ],
     C: [
-      ['C Harvest', 'B gain ×10'],
+      ['C Harvest', 'A gain ×10,000'],
       ['Automaton B', 'Buys B upgrades automatically'],
       ['C Bonus', 'C gain ×3'],
       ['B Instinct', 'The B prestige button shows the best moment to reset (red → green)'],

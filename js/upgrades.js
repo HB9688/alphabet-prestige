@@ -19,7 +19,7 @@
   const Decimal = globalThis.Decimal;
   // Stärke der ersten Upgrades von B und C (sehr billig, sollen die nächsten Durchläufe deutlich beschleunigen;
   // per Simulation eingestellt – Balance-Tools dürfen AP.EARLY ändern)
-  const EARLY = AP.EARLY = AP.EARLY || { BA: 10, BC: 3, CA: 10, CC: 3 };
+  const EARLY = AP.EARLY = AP.EARLY || { BA: 100, BC: 3, CA: 1e4, CC: 3 };
 
   const A = [
     { name: 'Generator', kind: 'base', effect: () => 1, desc: 'Erzeugt 1 Punkt pro Sekunde' },
@@ -83,7 +83,7 @@
 
   // C: beschleunigt die A- und B-Durchläufe und erhöht die A- und B-Erzeugung
   const C = [
-    { name: 'C-Ernte', kind: 'gain:B', effect: () => EARLY.CA, desc: 'B-Gewinn ×' + EARLY.CA },
+    { name: 'C-Ernte', kind: 'gain:A', effect: () => EARLY.CA, desc: 'A-Gewinn ×10.000' }, // beschleunigt A und damit B (per Simulation: B-Gewinn reichte nicht)
     { name: 'Automat B', kind: 'autobuy:B', desc: 'Kauft B-Upgrades automatisch' },
     { name: 'C-Bonus', kind: 'gain:C', effect: () => EARLY.CC, desc: 'C-Gewinn ×' + EARLY.CC },
     { name: 'B-Gespür', kind: 'hint:B', desc: 'Der B-Prestige-Knopf zeigt den besten Reset-Zeitpunkt (rot → grün)' },
@@ -143,12 +143,12 @@
     { name: 'Tor zu E', kind: 'unlock:E', desc: 'Schaltet die Prestigestufe E frei (folgt bald)' }
   ];
 
-  // Kosten in Punkten der jeweiligen Stufe. 0.10.0: B/C nach der Dreier-Regel des Nutzers eingestellt (Node-Tuner tuneRuns:
-  // je Gruppe 1. Upgrade nach T1, 2. nach +1 min, 3. nach +3 min eines Durchlaufs); D ist vorerst nicht im Spiel.
+  // Kosten in Punkten der jeweiligen Stufe. 0.10.0 (Node-Tuner tuneRuns2): erstes Upgrade 1, dann Dreiergruppen nach der
+  // Dreier-Regel des Nutzers (Gruppensumme = Gewinn eines Durchlaufs bei T1+3 min, gleich verteilt, nie fallend); D vorerst nicht im Spiel.
   const COSTS = {
     A: [0, 1, 4, 8, 10, 33, 57, 160, 450, 940, 2000, 8400, 2.1e4, 1e5, 1.7e5, 1.1e6, 8.1e6, 2.5e7, 2.1e8, 2.5e9, 1e10, 1.5e11, 7.1e12, 3.3e13, 1.3e15, 7.3e16],
-    B: [310, 36, 54, 4, 4, 350, 95, 380, 300, 1600, 330, 470, 8200, 1100, 1800, 5.2e4, 7400, 1e4, 5.4e5, 7e4, 1e5, 3.9e6, 4.8e5, 7.7e5, 2e8, 3e7],
-    C: [52, 3, 4, 5, 1, 1, 4, 1, 1, 5, 1, 1, 9, 1800, 40, 1.1e5, 2e4, 1.9e4, 1.2e6, 1.8e5, 2e5, 8.3e7, 9.7e6, 1.5e7, 2.5e9, 3.7e8],
+    B: [1, 16, 16, 16, 79, 79, 79, 79, 79, 79, 500, 500, 500, 7900, 7900, 7900, 8.6e5, 8.6e5, 8.6e5, 6.2e7, 6.2e7, 6.2e7, 3e10, 3e10, 3e10, 1.8e14],
+    C: [1, 1, 1, 1, 4, 4, 4, 27, 27, 27, 120, 120, 120, 1.4e4, 1.4e4, 1.4e4, 2.6e6, 2.6e6, 2.6e6, 2.9e11, 2.9e11, 2.9e11, 5.4e19, 5.4e19, 5.4e19, 8.1e34],
     D: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 6, 19, 110, 1500, 4100, 7100, 7100, 1.3e4, 1.8e5, 3.7e5, 5.1e5, 5.1e5, 5.1e5, 3.1e7, 3.1e7]
   };
 
