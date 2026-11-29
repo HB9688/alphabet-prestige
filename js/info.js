@@ -10,8 +10,8 @@
   // Neueste zuerst; nur größere Versionen, kurz gehalten.
   AP.CHANGELOG = [
     { v: '0.9.0', date: '2026-11-28',
-      en: 'Balancing reworked, automation comes earlier',
-      de: 'Balancing überarbeitet, Automatisierung kommt früher' },
+      en: 'Balancing reworked, reset hints and auto reset instead of passive generation',
+      de: 'Balancing überarbeitet, Reset-Hilfen und Auto-Reset statt passiver Erzeugung' },
     { v: '0.8.0', date: '2026-11-27',
       en: 'New prestige layer D with 26 upgrades and a first milestone',
       de: 'Neue Prestigestufe D mit 26 Upgrades und erstem Meilenstein' },
@@ -58,7 +58,8 @@
         'The game saves automatically every 10 s – use Export in the settings menu for a backup.',
         'Pause stops everything, including the play time in the statistics.',
         'After an A reset it pays to wait about 2 s (AN “Patience”).',
-        'Once a layer generates 100% per second passively, resetting it by hand is no longer worth it: a reset then gives at most what passive generation adds in the same time (up to 1 s).',
+        'Upgrades like “A Instinct” colour the reset button: red = waiting still pays off, green = best moment to reset.',
+        '“Autopilot” upgrades reset a layer automatically at the best moment – switch it off in the header of the upgrade list.',
         'Milestones (e.g. your first D reset) give permanent bonuses that survive every reset.',
         'Up to 8 h of absence are counted at half speed when you come back (not while paused).'
       ] }
@@ -81,7 +82,8 @@
         'Der Spielstand speichert alle 10 s automatisch – mit Export im Zahnrad-Menü sicherst du ihn.',
         'Pause hält alles an, auch die Spielzeit in der Statistik.',
         'Nach einem A-Reset lohnt es sich, etwa 2 s zu warten (AN „Geduld“).',
-        'Sobald eine Stufe 100 % pro Sekunde passiv erzeugt, lohnt sich ihr Reset von Hand nicht mehr: Er bringt dann höchstens so viel, wie die passive Erzeugung in derselben Zeit liefert (bis 1 s).',
+        'Upgrades wie „A-Gespür“ färben den Reset-Knopf: rot = Warten lohnt sich noch, grün = bester Zeitpunkt zum Resetten.',
+        '„Automatik“-Upgrades setzen eine Stufe automatisch zum besten Zeitpunkt zurück – abschaltbar im Kopf der Upgrade-Liste.',
         'Meilensteine (z. B. dein erster D-Reset) geben dauerhafte Boni, die jeden Reset überstehen.',
         'Bis zu 8 h Abwesenheit werden beim Zurückkommen mit halber Geschwindigkeit angerechnet (nicht während der Pause).'
       ] }

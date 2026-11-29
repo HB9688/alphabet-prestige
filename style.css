@@ -287,6 +287,11 @@ h1 {
 .uphead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
 .autobuy { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .autobuy input { margin: 0; }
+.autos { display: flex; gap: 14px; align-items: center; }
+.autos:empty, .autos:not(:has(label:not([hidden]))) { display: none; }
+/* Reset-Hilfe (hint:X): dezent rot = noch warten, grün = bester Zeitpunkt; Schrift bleibt in Stufenfarbe */
+.btn.reset-wait:not(:disabled) { background: rgba(200, 60, 50, 0.16); border-color: rgba(220, 80, 70, 0.55); }
+.btn.reset-best:not(:disabled) { background: rgba(60, 180, 90, 0.22); border-color: rgba(90, 210, 120, 0.8); }
 
 #upgrades {
   position: relative;
@@ -347,6 +352,8 @@ h1 {
   .settings { position: static; }
   .menu { display: block; flex: 0 0 100%; margin: 8px 0 0; }
   .menu #testCard { margin: 8px 0 0; }
+  .uphead { flex-wrap: wrap; row-gap: 6px; }
+  .uphead .autos { order: 3; flex-basis: 100%; }
   .stats { position: static; flex: 0 0 100%; width: auto; max-height: none; margin-top: 8px; }
   .top-right { position: static; gap: 6px; }
   /* wenig Platz: nur „✓ 07:55“; pausiert ersetzt „Pausiert“ die Speicherzeit */

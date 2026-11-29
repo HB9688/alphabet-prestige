@@ -293,6 +293,7 @@
     fitText(btn, t('prestige', { L }) + gainTxt, t('prestige', { L }));
     btn.disabled = !game.canReset(L);
     btn.title = t('resets', { lower }) + gainTxt + ' – ' + t('shortcut', { k: L });
+    hintBtn(btn, L);
 
     // Zweiter Knopf (1/3) für die Stufe darunter: auf jedem Tab mit Vorstufe immer sichtbar (kein Springen
     // zwischen einem und zwei Knöpfen – vom Nutzer gewünscht), aktiv sobald dort ein Reset möglich ist
@@ -306,11 +307,15 @@
       prevBtn.disabled = !game.canReset(P);
       prevBtn.title = t('prestige', { L: P }) + pTxt + ' – ' + t('shortcut', { k: P });
       prevBtn.setAttribute('aria-label', t('prestige', { L: P }) + pTxt);
-    }
+      hintBtn(prevBtn, P);
+    } else hintBtn(prevBtn, null);
 
     const canAutoBuy = game.hasKind('autobuy:' + L);
     $('autoBuyRow').hidden = !canAutoBuy;
     if (canAutoBuy) $('autoBuy').checked = !!s.auto['buy' + L];
+    const canAutoReset = game.hasKind('autoreset:' + L);
+    $('autoResetRow').hidden = !canAutoReset;
+    if (canAutoReset) $('autoReset').checked = !!s.auto['reset' + L];
 
     updateUpgrades(L);
     renderTabs();
@@ -320,6 +325,15 @@
     });
   }
 
+  // Reset-Hilfe (hint:X): Knopf dezent rot, solange Warten sich lohnt, grün zum besten Zeitpunkt (game.bestNow)
+  function hintBtn(el, M) {
+    const on = !!M && game.hasKind('hint:' + M) && game.canReset(M);
+    const best = on && game.bestNow(M);
+    el.classList.toggle('reset-best', best);
+    el.classList.toggle('reset-wait', on && !best);
+    if (on) el.title += ' – ' + t(best ? 'hintBest' : 'hintWait');
+  }
+
   // ---------- Steuerung ----------
   $('resetBtn').addEventListener('click', () => { if (game.reset(game.state.tab)) render(); });
   $('resetPrevBtn').addEventListener('click', () => {
@@ -327,6 +341,7 @@
     if (P && game.reset(P)) render();
   });
   $('autoBuy').addEventListener('change', e => { game.state.auto['buy' + game.state.tab] = e.target.checked; });
+  $('autoReset').addEventListener('change', e => { game.state.auto['reset' + game.state.tab] = e.target.checked; });
 
   function showSaved(ok) {
     const locale = AP.lang === 'en' ? 'en-US' : 'de-DE', now = new Date();

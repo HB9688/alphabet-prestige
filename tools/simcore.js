@@ -38,7 +38,8 @@
     const style = opts.style || 'double';
     const P = Object.assign({ rA: 0.1, rH: 0.25, gap: 2, firstAhead: 2 }, opts.params || {});
     const K = g.LAYER_KEYS, Dec = AP.Decimal;
-    const passiveFull = L => g.maxOf('passive:' + L) >= 0.999;
+    // Stufe läuft automatisch (seit 0.9.0: Auto-Reset zum besten Zeitpunkt statt 100 % passiver Erzeugung)
+    const passiveFull = L => g.hasKind('autoreset:' + L) && s.auto['reset' + L];
     const costAhead = (L, n) => { const ord = AP.UPGRADE_ORDER[L], i = g.count(L); let c = new Dec(0); for (let k = i; k < Math.min(i + n, ord.length); k++) c = c.add(AP.UPGRADES[ord[k]].cost); return c; };
     const wants = L => {
       if (!g.canReset(L) || s.time - (lastManual[L] ?? -99) < P.gap) return false;

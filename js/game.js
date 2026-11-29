@@ -21,7 +21,7 @@
   // grants: Pseudo-Upgrades mit denselben Effekt-Arten wie normale Upgrades (zählen in bought()).
   const MILESTONES = [
     { id: 'D1', layer: 'D', reached: s => s.layers.D.resets >= 1, // erster D-Reset
-      grants: [{ id: 'D1:autobuyA', kind: 'autobuy:A' }, { id: 'D1:passiveA', kind: 'passive:A', effect: () => 0.01 }] }
+      grants: [{ id: 'D1:autobuyA', kind: 'autobuy:A' }, { id: 'D1:hintA', kind: 'hint:A' }, { id: 'D1:autoresetA', kind: 'autoreset:A' }] }
   ];
   const MS = {};
   MILESTONES.forEach(m => m.grants.forEach(gr => { gr.milestone = m.id; MS[gr.id] = gr; }));
@@ -44,7 +44,8 @@
       lastSeen: null, // Zeitstempel (ms) des letzten Speicherns – für Offline-Fortschritt
       // höchster Upgrade-Index je Stufe, der schon einmal aufgedeckt war (bleibt nach Resets sichtbar)
       revealed: perLayer(2),
-      auto: Object.assign(Object.fromEntries(LAYER_KEYS.map(L => ['buy' + L, true])), { resetA: true, resetAFactor: 1, resetB: true, resetBFactor: 1 }),
+      // Auto-Kauf und Auto-Reset (zum besten Zeitpunkt) je Stufe an/aus; alte …Factor-Felder sind ungenutzt
+      auto: Object.fromEntries(LAYER_KEYS.flatMap(L => [['buy' + L, true], ['reset' + L, true]])),
       // Statistik. since = Spielzeit, ab der gezählt wird (bei alten Spielständen > 0)
       stats: {
         since: null,
@@ -89,6 +90,8 @@
 
     // onEvent(type, data): optionaler Beobachter für Käufe und Resets (Testprotokoll in ui.js); autoBuying markiert Auto-Käufe
     let autoBuying = false;
+    // Messpunkte für bestNow() je Stufe: { lr: lastReset, t: Spielzeit, raw: ungerundeter Gewinn, v: letztes Urteil }
+    const bestSamples = {};
     const game = {
       state: s,
       onEvent: null,
@@ -164,12 +167,22 @@
         if (src.lt(cfg.req)) return ZERO;
         return src.div(cfg.req).pow(cfg.exp).mul(game.product('gain:' + L));
       },
-      // Bei voller passiver Erzeugung (≥ 100 %/s) bringt ein Reset höchstens so viel, wie seit dem letzten Reset
-      // dieser Stufe ohnehin passiv dazukommt (Anteil = Sekunden, max. 1) – schnelles Dauer-Resetten lohnt sich nicht mehr.
-      gain(L) {
+      gain(L) { return game.rawGain(L).floor(); },
+      // Bester Reset-Zeitpunkt (Idee des Nutzers: „resetten, wenn ‚Next reset‘ langsamer steigt“):
+      // Reset lohnt sich, sobald der aktuelle Zuwachs des Gewinns pro Sekunde unter den Durchschnitt seit dem
+      // letzten Reset fällt (Gewinn ÷ Zeit) – ab dann senkt jede weitere Sekunde den Durchschnitt.
+      // Gemessen über Fenster von 0,5 s, damit das Ergebnis nicht flackert. Für Anzeige (hint:X) und Auto-Reset.
+      bestNow(L) {
+        const lr = s.layers[L].lastReset, ts = s.time - lr;
         const raw = game.rawGain(L);
-        if (game.maxOf('passive:' + L) >= 0.999) return raw.mul(Math.min(1, Math.max(0, game.timeSince(L)))).floor();
-        return raw.floor();
+        let sm = bestSamples[L];
+        if (!sm || sm.lr !== lr) sm = bestSamples[L] = { lr, t: s.time, raw, v: false };
+        if (ts < 0.5 || raw.lt(1)) return false;
+        if (s.time - sm.t >= 0.5) {
+          const marginal = raw.sub(sm.raw).div(s.time - sm.t), avg = raw.div(ts);
+          bestSamples[L] = { lr, t: s.time, raw, v: marginal.lt(avg) };
+        }
+        return bestSamples[L].v;
       },
       // Anzeige-Ziele für den Reset-Gewinn: unter 100 jeder ganze Punkt, danach feste Stufen 100, 200, 500, 1000 …
       // Liefert [letzte erreichte Stufe, nächste Stufe]; die nächste bleibt stehen, bis sie erreicht ist.
@@ -236,11 +249,11 @@
 
       canReset(L) { return !s.paused && game.isUnlocked(L) && game.gain(L).gte(1); },
 
-      reset(L) {
+      reset(L, auto) {
         const g = game.gain(L);
         if (!game.canReset(L)) return false;
         const lay = s.layers[L];
-        if (game.onEvent) game.onEvent('reset', { L, gain: g, had: game.amt(L), src: game.sourceAmt(L) });
+        if (game.onEvent) game.onEvent('reset', { L, gain: g, had: game.amt(L), src: game.sourceAmt(L), auto: !!auto });
         const st = s.stats, dur = s.time - lay.lastReset;
         st.bestGain[L] = Decimal.max(st.bestGain[L], g);
         if (st.fastest[L] === null || dur < st.fastest[L]) st.fastest[L] = dur;
@@ -286,16 +299,14 @@
         }
         for (let i = LAYER_KEYS.length - 1; i >= 0; i--) {
           const L = LAYER_KEYS[i];
-          if (game.hasKind('autoreset:' + L) && s.auto['reset' + L]) {
-            const need = Decimal.max(1, s.layers[L].amt.mul(s.auto['reset' + L + 'Factor']));
-            if (game.gain(L).gte(need) && game.timeSince(L) >= 0.5) game.reset(L);
-          }
+          // Auto-Reset zum besten Zeitpunkt (bestNow), höchstens alle 0,5 s
+          if (game.hasKind('autoreset:' + L) && s.auto['reset' + L] && game.bestNow(L)) game.reset(L, true);
           if (game.hasKind('autobuy:' + L) && s.auto['buy' + L]) { autoBuying = true; game.buyAll(L); autoBuying = false; }
         }
       },
 
-      // Offline-Fortschritt: verpasste Zeit in höchstens ~5000 Schritten nachrechnen (passive Erzeugung,
-      // Auto-Kauf; keine Resets). Liefert den Zuwachs (Decimal) für die Willkommen-zurück-Anzeige.
+      // Offline-Fortschritt: verpasste Zeit in höchstens ~5000 Schritten nachrechnen (Erzeugung, Auto-Kauf,
+      // Auto-Reset; keine manuellen Resets). Liefert den Zuwachs (Decimal) für die Willkommen-zurück-Anzeige.
       catchUp(seconds) {
         if (s.paused || !(seconds > 0)) return null;
         const before = { points: s.points };

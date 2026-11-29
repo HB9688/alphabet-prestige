@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alphabet Prestige</title>
 <!-- ?v=… bei jeder Änderung an CSS/JS erhöhen, damit Browser keine alte Datei aus dem Cache mit neuem HTML mischen -->
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
   <header>
@@ -122,7 +122,11 @@
       <div class="uphead">
         <div class="label" id="upTitle">A upgrades</div>
         <!-- Auto-Kauf (ab BG) direkt im Kopf der Upgrade-Liste -->
-        <label class="autobuy" id="autoBuyRow" hidden><input type="checkbox" id="autoBuy"> <span data-i18n="autoBuy"></span></label>
+        <!-- Auto-Kauf und Auto-Reset (zum besten Zeitpunkt, BJ/CF/DH bzw. Meilenstein D1); mobil eigene Zeile -->
+        <div class="autos">
+          <label class="autobuy" id="autoBuyRow" hidden><input type="checkbox" id="autoBuy"> <span data-i18n="autoBuy"></span></label>
+          <label class="autobuy" id="autoResetRow" hidden><input type="checkbox" id="autoReset"> <span data-i18n="autoReset"></span></label>
+        </div>
         <div class="sub" id="upCount"></div>
       </div>
       <div id="upgrades"></div>
@@ -150,12 +154,12 @@
     </section>
   </div>
 
-  <script src="js/lib/break_infinity.min.js?v=41"></script>
-  <script src="js/palette.js?v=41"></script>
-  <script src="js/i18n.js?v=41"></script>
-  <script src="js/info.js?v=41"></script>
-  <script src="js/upgrades.js?v=41"></script>
-  <script src="js/game.js?v=41"></script>
-  <script src="js/ui.js?v=41"></script>
+  <script src="js/lib/break_infinity.min.js?v=42"></script>
+  <script src="js/palette.js?v=42"></script>
+  <script src="js/i18n.js?v=42"></script>
+  <script src="js/info.js?v=42"></script>
+  <script src="js/upgrades.js?v=42"></script>
+  <script src="js/game.js?v=42"></script>
+  <script src="js/ui.js?v=42"></script>
 </body>
 </html>

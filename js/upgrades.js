@@ -8,8 +8,9 @@
 //   'mod'       – verändert den Effekt eines anderen Upgrades (target, op 'mul'|'pow', value)
 //   'keep:X'    – Anzahl der X-Upgrades (von vorne), die beim Reset einer höheren Stufe erhalten bleiben
 //   'autobuy:X' – schaltet Auto-Kauf für Stufe X frei
-//   'autoreset:X' – schaltet Auto-Reset für Stufe X frei
-//   'passive:X' – Anteil des Reset-Gewinns von X, der pro Sekunde passiv gutgeschrieben wird
+//   'hint:X'    – Reset-Knöpfe von X zeigen den besten Reset-Zeitpunkt (rot → grün, game.bestNow)
+//   'autoreset:X' – setzt X automatisch zum besten Zeitpunkt zurück (game.bestNow)
+//   'passive:X' – Anteil des Reset-Gewinns von X, der pro Sekunde passiv gutgeschrieben wird (seit 0.9.0 ungenutzt)
 //   'unlock:X'  – schaltet die nächste Prestigestufe X frei
 // effect(g) liefert den Basiswert; g ist die Spiel-API (siehe game.js).
 (function (AP) {
@@ -53,9 +54,9 @@
     { name: 'B-Resonanz', kind: 'points', effect: g => g.amt('B').add(1).sqrt(), desc: 'Punkte steigen mit deinen B-Punkten' },
     { name: 'B-Dünger', kind: 'gain:A', effect: g => g.amt('B').add(1).pow(0.3), desc: 'A-Gewinn steigt mit deinen B-Punkten' },
     { name: 'Automat A', kind: 'autobuy:A', desc: 'Kauft A-Upgrades automatisch' },
-    { name: 'A-Quelle', kind: 'passive:A', effect: () => 0.1, desc: 'Erhalte 10 % des A-Reset-Gewinns pro Sekunde, ohne Reset' },
+    { name: 'A-Gespür', kind: 'hint:A', desc: 'Der A-Prestige-Knopf zeigt den besten Reset-Zeitpunkt (rot → grün)' },
     { name: 'Quadratischer Selbstbezug', kind: 'mod', target: 'AF', op: 'pow', value: 2, desc: 'Effekt von AF ^2' },
-    { name: 'Volle A-Quelle', kind: 'mod', target: 'BH', op: 'mul', value: 10, desc: 'Effekt von BH ×10' },
+    { name: 'A-Automatik', kind: 'autoreset:A', desc: 'Setzt A automatisch zum besten Zeitpunkt zurück' },
     { name: 'Totales Gedächtnis', kind: 'keep:A', effect: () => 26, desc: 'Alle A-Upgrades bleiben beim B-Reset erhalten' },
     { name: 'Upgrade-Masse', kind: 'points', effect: g => 1 + g.count('A') + g.count('B'), desc: 'Punkte × (1 + gekaufte A- und B-Upgrades)' },
     { name: 'Doppelte B-Ernte', kind: 'gain:B', effect: () => 2, desc: 'B-Gewinn ×2' },
@@ -78,9 +79,9 @@
     { name: 'C-Bonus', kind: 'points', effect: () => 100, desc: 'Punkte ×100' },
     { name: 'C-Ernte', kind: 'gain:B', effect: () => 3, desc: 'B-Gewinn ×3' },
     { name: 'Langzeitgedächtnis', kind: 'keep:B', effect: () => 11, desc: 'BA–BK bleiben beim C-Reset erhalten' },
-    { name: 'B-Quelle', kind: 'passive:B', effect: () => 0.1, desc: 'Erhalte 10 % des B-Reset-Gewinns pro Sekunde, ohne Reset' },
+    { name: 'B-Gespür', kind: 'hint:B', desc: 'Der B-Prestige-Knopf zeigt den besten Reset-Zeitpunkt (rot → grün)' },
     { name: 'Kernfusion', kind: 'mod', target: 'AR', op: 'mul', value: 5, desc: 'Effekt von AR ×5' },
-    { name: 'Volle B-Quelle', kind: 'mod', target: 'CD', op: 'mul', value: 10, desc: 'Effekt von CD ×10' },
+    { name: 'B-Automatik', kind: 'autoreset:B', desc: 'Setzt B automatisch zum besten Zeitpunkt zurück' },
     { name: 'C-Resonanz', kind: 'points', effect: g => g.amt('C').add(1), desc: 'Punkte × (C-Punkte + 1)' },
     { name: 'C-Dünger', kind: 'gain:B', effect: g => g.amt('C').add(1).sqrt(), desc: 'B-Gewinn steigt mit deinen C-Punkten' },
     { name: 'Automat B', kind: 'autobuy:B', desc: 'Kauft B-Upgrades automatisch' },
@@ -110,11 +111,11 @@
     { name: 'Millionenfach', kind: 'points', effect: () => 1e6, desc: 'Punkte ×1.000.000' },
     { name: 'C-Gedächtnis', kind: 'keep:C', effect: () => 13, desc: 'CA–CM bleiben beim D-Reset erhalten' },
     { name: 'Doppelte D-Ernte', kind: 'gain:D', effect: () => 2, desc: 'D-Gewinn ×2' },
-    { name: 'C-Quelle', kind: 'passive:C', effect: () => 0.1, desc: 'Erhalte 10 % des C-Reset-Gewinns pro Sekunde, ohne Reset' },
+    { name: 'C-Gespür', kind: 'hint:C', desc: 'Der C-Prestige-Knopf zeigt den besten Reset-Zeitpunkt (rot → grün)' },
     { name: 'D-Ernte', kind: 'gain:C', effect: () => 2, desc: 'C-Gewinn ×2' },
     { name: 'Automat C', kind: 'autobuy:C', desc: 'Kauft C-Upgrades automatisch' },
     { name: 'D-Resonanz', kind: 'points', effect: g => g.amt('D').add(1), desc: 'Punkte × (D-Punkte + 1)' },
-    { name: 'Volle C-Quelle', kind: 'mod', target: 'DD', op: 'mul', value: 10, desc: 'Effekt von DD ×10' },
+    { name: 'C-Automatik', kind: 'autoreset:C', desc: 'Setzt C automatisch zum besten Zeitpunkt zurück' },
     { name: 'D-Dünger', kind: 'gain:C', effect: g => g.amt('D').add(1).sqrt(), desc: 'C-Gewinn steigt mit deinen D-Punkten' },
     { name: 'Totales C-Gedächtnis', kind: 'keep:C', effect: () => 26, desc: 'Alle C-Upgrades bleiben beim D-Reset erhalten' },
     { name: 'Zehnfach-Echo', kind: 'mod', target: 'AO', op: 'mul', value: 10, desc: 'Effekt von AO ×10' },
