@@ -140,11 +140,13 @@
   // Ziel A 40 / B 55 / C 65 / D 80 min; xA–xK von Hand 1,1,1,1,2,2,2,3,3,4,5 für Schübe am Stufenanfang).
   // Kosten in Punkten der jeweiligen Stufe (0.9.0: per Simulation des Nutzer-Spielstils „rate“ getunt,
   // Ziel A 40 / B 55 / C 65 / D 80 min; xA–xK von Hand 1,1,1,1,2,2,2,3,3,4,5 für Schübe am Stufenanfang).
+  // Kosten in Punkten der jeweiligen Stufe (0.9.0: per Simulation des Nutzer-Spielstils „rate“ getunt,
+  // Ziel A 40 / B 55 / C 65 / D 80 min; xA–xK von Hand 1,1,1,1,2,2,2,3,3,4,5 für Schübe am Stufenanfang).
   const COSTS = {
     A: [0, 1, 4, 8, 10, 33, 57, 160, 450, 940, 2000, 8400, 2.1e4, 1e5, 1.7e5, 1.1e6, 8.1e6, 2.5e7, 2.1e8, 2.5e9, 1e10, 1.5e11, 7.1e12, 3.3e13, 1.3e15, 7.3e16],
-    B: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 570, 5.3e4, 1.3e5, 1.9e5, 5.5e5, 1.1e6, 6e6, 1.6e7, 5.7e7, 2.8e8, 6.2e8, 6.8e9, 7.3e10, 1e12, 3.6e12],
-    C: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 290, 2.1e4, 9.1e4, 1.9e5, 5.6e5, 8.5e5, 2.2e6, 8e6, 9.5e7, 1.6e8, 4.5e9, 2.3e10, 2.5e11, 1.5e14, 3.4e15],
-    D: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 610, 9.9e4, 4.2e6, 1e7, 1.9e7, 5.3e7, 2.4e8, 3.1e9, 2.4e10, 1e11, 1.4e11, 5.1e14, 3.2e16, 9e17, 1.3e19]
+    B: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 31, 360, 1000, 1300, 3400, 6600, 2.4e4, 4.2e4, 1e5, 5.1e5, 9.7e5, 3.6e6, 2.8e7, 3.4e8, 1e9],
+    C: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 59, 300, 1200, 3000, 1.1e4, 2.5e4, 4e4, 9.9e4, 5.1e5, 6.8e5, 1.2e6, 5.3e6, 6.2e6, 5.5e7, 6.1e8],
+    D: [1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 230, 250, 570, 1000, 1300, 2600, 1.4e4, 2e4, 1e5, 1.8e5, 1.8e5, 9.6e5, 1e6, 1.1e7, 1.4e7]
   };
 
   AP.UPGRADES = {};

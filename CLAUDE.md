@@ -76,14 +76,14 @@ Browser-Idle-/Prestige-Spiel. Jeder Buchstabe A–Z ist eine Prestigestufe mit j
 
 **Spielstil des Nutzers** (aus seinem Testprotokoll 0.8.1 vom 28.11. und eigener Beschreibung): „Ich resette, wenn ‚Next reset‘ langsamer steigt“ – also beim Höchstwert von Gewinn ÷ Zeit seit dem letzten Reset; vorher die Stufen darunter einsammeln (Kettenreset); eine neue Stufe erst resetten, wenn es für 2+ Upgrades reicht. Im Protokoll 72 Resets/min (untere Stufen alle 0,3–1 s, oberste alle 2–5 s), AZ 26 / BZ 48 / CZ 72 / DZ 87 min. Ab voller passiver Erzeugung fiel der Spam einer Stufe um ~90 % → seit 0.9.0 ersetzen Reset-Hilfe und Auto-Reset zum besten Zeitpunkt die passive Erzeugung, AN „Geduld“ belohnt kurzes Warten.
 
-| Meilenstein | Ziel | Modell `rate` (0.9.0, mit neuem AN) | `rate`, Reset nur alle 2 s |
+| Meilenstein | Ziel | Modell `rate` (0.9.0: AN neu, Reset-Hilfe + Auto-Reset) | `rate`, Reset nur alle 2 s |
 |---|---|---|---|
 | AZ | 40 min | 39 min | 38 min |
-| BZ | 1:35 h | 1:34 h | 1:44 h |
-| CZ | 2:40 h | 2:39 h | 2:47 h |
-| DZ | 4:00 h | 3:59 h | 3:55 h (±0 %) |
+| BZ | 1:35 h | 1:36 h | 1:37 h |
+| CZ | 2:40 h | 2:34 h | 2:33 h |
+| DZ | 4:00 h | 3:54 h | 3:52 h |
 
-Das Modell `rate` traf das Protokoll 0.8.1 auf ~15–20 % (eher etwas langsamer als der Nutzer). Vor dem neuen AN war „nur alle 2 s“ +13 % langsamer, „alle 4 s“ +34 %; mit AN `3·(1−e^−t)²` ist Spammen kein Vorteil mehr. Bekannte Restpunkte: am Anfang von C (vor CD ~7 min) und D (vor DG ~9 min) bleibt je eine längere Wartezeit – sie hängt am Wachstum direkt nach dem Freischalten, nicht an den Kosten (Muster getestet). Das alte Modell `hb` (Schwelle +25 %) spielt deutlich schlechter und taugt nicht als Vergleich für „ruhige Spieler“ – dafür `rate` mit `minGap` 2–4 nehmen. Grund für den Vorteil häufiger Resets: Der Gewinn wächst nur mit der 4. Wurzel der Quelle, viele kleine Resets bringen mehr als wenige große.
+Das Modell `rate` traf das Protokoll 0.8.1 auf ~15–20 % (eher etwas langsamer als der Nutzer). Vor dem neuen AN war „nur alle 2 s“ +13 % langsamer, „alle 4 s“ +34 %; mit AN `3·(1−e^−t)²` ist Spammen kein Vorteil mehr. Resets gesamt im Modell ~10.000 statt ~20.000 (A alle 1–2,6 s, oberste Stufe alle 3–4 s). Bekannte Restpunkte: `req` von C (31) und D (120) ist so niedrig, dass der erste Reset CA–CJ bzw. DA–DH auf einmal kauft; vor DI bleibt eine Wartezeit von ~11 min – sie hängt am Wachstum direkt nach dem Freischalten, nicht an den Kosten (Muster getestet). Das alte Modell `hb` (Schwelle +25 %) spielt deutlich schlechter und taugt nicht als Vergleich für „ruhige Spieler“ – dafür `rate` mit `minGap` 2–4 nehmen. Grund für den Vorteil häufiger Resets: Der Gewinn wächst nur mit der 4. Wurzel der Quelle, viele kleine Resets bringen mehr als wenige große.
 
 **Workflow nach Änderungen an Effekten oder Kosten:**
 1. Im Projektordner einen Server starten: `py -m http.server 8123`
