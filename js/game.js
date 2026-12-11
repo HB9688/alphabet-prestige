@@ -4,7 +4,7 @@
 // WICHTIG: Decimal nie mit <, >, +, -, *, / verrechnen – immer .lt/.gte/.add/.mul … bzw. AP.D() benutzen.
 (function (AP) {
   const SAVE_KEY = 'alphabetPrestige.save.v1';
-  const LAYER_KEYS = ['A', 'B', 'C']; // D wird neu gebaut (0.10.0: CZ zeigt „D folgt bald“)
+  const LAYER_KEYS = ['A', 'B', 'C', 'D'];
   const Decimal = globalThis.Decimal;
   const D = x => (x instanceof Decimal ? x : new Decimal(x === null || x === undefined ? 0 : x));
   const ZERO = D(0), ONE = D(1);
@@ -12,14 +12,17 @@
   // Reset-Gewinn: floor((Quelle / req) ^ exp × Multiplikatoren)
   const LAYERS = {
     A: { source: null, req: D(10), exp: 0.5 },
-    B: { source: 'A', req: D('8.3e16'), exp: 0.5 },
-    C: { source: 'B', req: D('1.7e13'), exp: 0.5 }
+    B: { source: 'A', req: D(5.1e15), exp: 0.25 },
+    C: { source: 'B', req: D(1.5e9), exp: 0.25 },
+    D: { source: 'C', req: D(1e9), exp: 0.25 } // 1e9: wer nach CZ wartet, bekommt ~5 D statt 17 (Nutzer-Feedback)
   };
 
   // Meilensteine: dauerhafte Boni, sobald eine Bedingung erreicht ist (überstehen jeden Reset).
   // grants: Pseudo-Upgrades mit denselben Effekt-Arten wie normale Upgrades (zählen in bought()).
-  // (0.10.0: der bisherige Meilenstein D1 ist mit Stufe D entfallen)
-  const MILESTONES = [];
+  const MILESTONES = [
+    { id: 'D1', layer: 'D', reached: s => s.layers.D.resets >= 1, // erster D-Reset
+      grants: [{ id: 'D1:autobuyA', kind: 'autobuy:A' }, { id: 'D1:passiveA', kind: 'passive:A', effect: () => 0.01 }] }
+  ];
   const MS = {};
   MILESTONES.forEach(m => m.grants.forEach(gr => { gr.milestone = m.id; MS[gr.id] = gr; }));
 
@@ -28,7 +31,7 @@
     LAYER_KEYS.forEach(L => { layers[L] = { amt: ZERO, up: {}, total: ZERO, resets: 0, lastReset: 0 }; });
     const perLayer = v => Object.fromEntries(LAYER_KEYS.map(L => [L, v]));
     return {
-      version: 2, // 2 = Umbau 0.10.0 (Tor-Upgrades starten die Erzeugung); ältere Stände werden nicht übernommen
+      version: 1,
       time: 0,
       points: ZERO,
       layers,
@@ -41,8 +44,7 @@
       lastSeen: null, // Zeitstempel (ms) des letzten Speicherns – für Offline-Fortschritt
       // höchster Upgrade-Index je Stufe, der schon einmal aufgedeckt war (bleibt nach Resets sichtbar)
       revealed: perLayer(2),
-      // Auto-Kauf und Auto-Reset (zum besten Zeitpunkt) je Stufe an/aus; alte …Factor-Felder sind ungenutzt
-      auto: Object.fromEntries(LAYER_KEYS.flatMap(L => [['buy' + L, true], ['reset' + L, true]])),
+      auto: Object.assign(Object.fromEntries(LAYER_KEYS.map(L => ['buy' + L, true])), { resetA: true, resetAFactor: 1, resetB: true, resetBFactor: 1 }),
       // Statistik. since = Spielzeit, ab der gezählt wird (bei alten Spielständen > 0)
       stats: {
         since: null,
@@ -68,10 +70,7 @@
     return base;
   }
 
-  // opts.virtual: Kopie für die Berechnung eines idealen Durchlaufs (genRate), ohne Ereignisse
-  function createGame(saved, opts) {
-    opts = opts || {};
-    if (saved && !(saved.version >= 2)) saved = null; // Spielstand vor 0.10.0 passt nicht mehr (ui.js sichert und informiert)
+  function createGame(saved) {
     const s = merge(defaultState(), saved);
     if (s.stats.since === null) {
       // Alter Spielstand: Statistik startet jetzt; erster Reset früherer Stufen ist unbekannt (-1)
@@ -90,11 +89,6 @@
 
     // onEvent(type, data): optionaler Beobachter für Käufe und Resets (Testprotokoll in ui.js); autoBuying markiert Auto-Käufe
     let autoBuying = false;
-    // Messpunkte für bestNow() je Stufe: { lr: lastReset, prev, last: { t: Spielzeit, raw: ungerundeter Gewinn } }
-    const bestSamples = {};
-    // Zwischenspeicher für genRate je Stufe: { t: Spielzeit der Berechnung, v: Rate (Decimal) }
-    const genCache = {};
-    const depth = opts.depth || 0;
     const game = {
       state: s,
       onEvent: null,
@@ -115,7 +109,7 @@
       },
 
       _cache: null,
-      invalidate() { game._cache = null; for (const k in genCache) delete genCache[k]; },
+      invalidate() { game._cache = null; },
       bought() {
         if (game._cache) return game._cache;
         const out = [];
@@ -171,32 +165,6 @@
         return src.div(cfg.req).pow(cfg.exp).mul(game.product('gain:' + L));
       },
       gain(L) { return game.rawGain(L).floor(); },
-      // Bester Reset-Zeitpunkt (Idee des Nutzers: „resetten, wenn ‚Next reset‘ langsamer steigt“):
-      // Reset lohnt sich, sobald der aktuelle Zuwachs des Gewinns pro Sekunde unter den Durchschnitt seit dem
-      // letzten Reset fällt (Gewinn ÷ Zeit) – ab dann senkt jede weitere Sekunde den Durchschnitt.
-      // Zuwachs = Steigung vom vorletzten Messpunkt bis jetzt. Messpunkte entstehen, wenn der Gewinn gestiegen ist
-      // (frühestens 0,5 s nach dem letzten): bei stetigem Wachstum (A aus Punkten) alle 0,5 s, bei sprunghaftem
-      // (B wächst nur bei A-Resets) an den Sprüngen – so wird nicht zwischen zwei Sprüngen fälschlich „jetzt“ gemeldet.
-      // Messpunkte von bestNow sichern/wiederherstellen (nur für Simulations-Snapshots in tools/, nicht im Spielstand)
-      exportBest() { return JSON.stringify(bestSamples); },
-      importBest(txt) {
-        const o = JSON.parse(txt || '{}');
-        const pt = p => ({ t: p.t, raw: D(p.raw) });
-        Object.keys(bestSamples).forEach(k => delete bestSamples[k]);
-        Object.entries(o).forEach(([L, v]) => { const prev = pt(v.prev), same = v.prev.t === v.last.t; bestSamples[L] = { lr: v.lr, prev, last: same ? prev : pt(v.last) }; });
-      },
-      bestNow(L) {
-        const lr = s.layers[L].lastReset, ts = s.time - lr;
-        const raw = game.rawGain(L);
-        let sm = bestSamples[L];
-        // neu messen bei Reset der Stufe – oder wenn der Gewinn gefallen ist (z. B. nach einem Kauf, der Multiplikatoren
-        // senkt, weil Stufenpunkte ausgegeben wurden); sonst wartet die Messung, bis der alte Wert wieder erreicht ist
-        if (!sm || sm.lr !== lr || raw.lt(sm.last.raw)) { const p0 = { t: s.time, raw }; sm = bestSamples[L] = { lr, prev: p0, last: p0 }; }
-        if (raw.gt(sm.last.raw) && s.time - sm.last.t >= 0.5) { sm.prev = sm.last; sm.last = { t: s.time, raw }; }
-        if (ts < 0.5 || raw.lt(1) || sm.prev === sm.last || s.time <= sm.prev.t) return false;
-        const marginal = raw.sub(sm.prev.raw).div(s.time - sm.prev.t), avg = raw.div(ts);
-        return marginal.lt(avg);
-      },
       // Anzeige-Ziele für den Reset-Gewinn: unter 100 jeder ganze Punkt, danach feste Stufen 100, 200, 500, 1000 …
       // Liefert [letzte erreichte Stufe, nächste Stufe]; die nächste bleibt stehen, bis sie erreicht ist.
       gainSteps(L) {
@@ -241,10 +209,8 @@
         const u = UP[id];
         s.layers[u.layer].amt = game.amt(u.layer).sub(u.cost);
         s.layers[u.layer].up[id] = true;
-        // Tor (Feld gen, Nutzer): verbraucht den Vorrat dieser Stufe – die nächste Stufe beginnt bei 0, ab jetzt läuft die Erzeugung
-        if (u.gen) s.layers[u.layer].amt = ZERO;
         s.stats.buys++;
-        if (game.onEvent && !opts.virtual) game.onEvent('buy', { id, auto: autoBuying });
+        if (game.onEvent) game.onEvent('buy', { id, auto: autoBuying });
         s.revealed[u.layer] = Math.max(s.revealed[u.layer], u.index + 3);
         game.invalidate();
         if (u.kind.startsWith('unlock:')) {
@@ -262,70 +228,13 @@
         return n;
       },
 
-      // Kostenlose Upgrades (AA, Generator) der Stufen unter Index idx nach einem Reset sofort wieder kaufen –
-      // sonst entstehen ohne Auto-Käufer keine Punkte mehr (Nutzer-Test 0.10.0)
-      freeUps(idx) {
-        for (let i = 0; i < idx; i++) {
-          const M = LAYER_KEYS[i];
-          AP.UPGRADE_ORDER[M].forEach(id => { if (UP[id].cost.lte(0) && !s.layers[M].up[id] && game.nextId(M) === id) s.layers[M].up[id] = true; });
-        }
-        game.invalidate();
-      },
-      canReset(L) { return !s.paused && game.isUnlocked(L) && !game.generating(L) && game.gain(L).gte(1); },
+      canReset(L) { return !s.paused && game.isUnlocked(L) && game.gain(L).gte(1); },
 
-      // ---------- Erzeugung (seit 0.10.0, Design des Nutzers) ----------
-      // Das Tor-Upgrade xZ (Feld gen) schaltet für diesen Durchlauf die automatische Erzeugung von X ein und den
-      // Reset von X ab. Ein Reset einer höheren Stufe nimmt xZ wieder weg – dann wird X wieder von Hand gespielt.
-      generating(L) { const id = L + 'Z'; return !!s.layers[L].up[id] && UP[id] && UP[id].gen === L; },
-      // Erzeugung pro Sekunde = beste Durchschnittsausbeute eines idealen Durchlaufs (Reset von X, dann alles kaufen,
-      // untere Stufen zum besten Zeitpunkt resetten bzw. erzeugen lassen) × Erzeugungs-Boni (genmul:X).
-      // Zwischengespeichert: A alle 2 s, höhere Stufen alle 10 s Spielzeit sowie nach jedem Kauf/Reset.
-      genRate(L) {
-        const every = (L === 'A' ? 2 : 10) * (depth ? 5 : 1);
-        const c = genCache[L];
-        if (c && s.time - c.t < every && s.time >= c.t) return c.v;
-        const v = game.idealCycle(L).mul(game.product('genmul:' + L));
-        genCache[L] = { t: s.time, v };
-        return v;
-      },
-      // Idealer Durchlauf von X in einer Kopie des Spielstands; liefert max(Gewinn ÷ Zeit) (Decimal)
-      idealCycle(X) {
-        const v = createGame(JSON.parse(JSON.stringify(s)), { virtual: true, depth: depth + 1 });
-        const vs = v.state, idx = LAYER_KEYS.indexOf(X), lower = LAYER_KEYS.slice(0, idx);
-        vs.paused = false;
-        vs.points = ZERO;
-        vs.layers[X].lastReset = vs.time;
-        lower.forEach(M => { const lm = vs.layers[M]; lm.amt = ZERO; lm.up = {}; lm.lastReset = vs.time; });
-        v.freeUps(idx);
-        const tMax = X === 'A' ? 120 : 1800 * idx;
-        let t = 0, best = ZERO, tBest = 0;
-        while (t < tMax) {
-          const dt = Math.min(depth ? 2 : 1, Math.max(0.05, t / 20));
-          t += dt;
-          v.idealStep(dt, lower);
-          const r = v.rawGain(X).div(t);
-          if (r.gt(best)) { best = r; tBest = t; }
-          else if (best.gt(0) && t > 2 * tBest + 2 && r.lt(best.mul(0.7))) break;
-        }
-        return best;
-      },
-      // ein Schritt im idealen Durchlauf: Punkte, untere Stufen erzeugen/resetten (bester Zeitpunkt), alles kaufen
-      idealStep(dt, lower) {
-        s.time += dt;
-        s.points = s.points.add(game.pointRate().mul(dt));
-        for (let i = lower.length - 1; i >= 0; i--) {
-          const M = lower[i];
-          if (game.generating(M)) s.layers[M].amt = s.layers[M].amt.add(game.genRate(M).mul(dt));
-          else if (game.canReset(M) && game.bestNow(M)) game.reset(M);
-        }
-        lower.forEach(M => game.buyAll(M));
-      },
-
-      reset(L, auto) {
+      reset(L) {
         const g = game.gain(L);
         if (!game.canReset(L)) return false;
         const lay = s.layers[L];
-        if (game.onEvent && !opts.virtual) game.onEvent('reset', { L, gain: g, had: game.amt(L), src: game.sourceAmt(L), auto: !!auto });
+        if (game.onEvent) game.onEvent('reset', { L, gain: g, had: game.amt(L), src: game.sourceAmt(L) });
         const st = s.stats, dur = s.time - lay.lastReset;
         st.bestGain[L] = Decimal.max(st.bestGain[L], g);
         if (st.fastest[L] === null || dur < st.fastest[L]) st.fastest[L] = dur;
@@ -348,7 +257,6 @@
           lm.up = kept;
           game.invalidate(); // sonst zählen für die nächste Stufe noch die eben entfernten keep:-Upgrades
         }
-        game.freeUps(idx);
         game.invalidate();
         return true;
       },
@@ -362,21 +270,26 @@
         s.stats.pointsTotal = s.stats.pointsTotal.add(produced);
         if (s.points.gt(s.stats.pointsMax)) s.stats.pointsMax = s.points;
         for (const L of LAYER_KEYS) {
-          if (!game.isUnlocked(L) || !game.generating(L)) continue;
-          const g = game.genRate(L).mul(dt);
-          s.layers[L].amt = s.layers[L].amt.add(g);
-          s.layers[L].total = s.layers[L].total.add(g);
+          if (!game.isUnlocked(L)) continue;
+          const frac = game.maxOf('passive:' + L);
+          if (frac > 0) {
+            const g = game.rawGain(L).mul(frac * dt);
+            s.layers[L].amt = s.layers[L].amt.add(g);
+            s.layers[L].total = s.layers[L].total.add(g);
+          }
         }
         for (let i = LAYER_KEYS.length - 1; i >= 0; i--) {
           const L = LAYER_KEYS[i];
-          // Auto-Reset zum besten Zeitpunkt (bestNow), höchstens alle 0,5 s
-          if (game.hasKind('autoreset:' + L) && s.auto['reset' + L] && game.bestNow(L)) game.reset(L, true);
+          if (game.hasKind('autoreset:' + L) && s.auto['reset' + L]) {
+            const need = Decimal.max(1, s.layers[L].amt.mul(s.auto['reset' + L + 'Factor']));
+            if (game.gain(L).gte(need) && game.timeSince(L) >= 0.5) game.reset(L);
+          }
           if (game.hasKind('autobuy:' + L) && s.auto['buy' + L]) { autoBuying = true; game.buyAll(L); autoBuying = false; }
         }
       },
 
-      // Offline-Fortschritt: verpasste Zeit in höchstens ~5000 Schritten nachrechnen (Erzeugung, Auto-Kauf,
-      // Auto-Reset; keine manuellen Resets). Liefert den Zuwachs (Decimal) für die Willkommen-zurück-Anzeige.
+      // Offline-Fortschritt: verpasste Zeit in höchstens ~5000 Schritten nachrechnen (passive Erzeugung,
+      // Auto-Kauf; keine Resets). Liefert den Zuwachs (Decimal) für die Willkommen-zurück-Anzeige.
       catchUp(seconds) {
         if (s.paused || !(seconds > 0)) return null;
         const before = { points: s.points };

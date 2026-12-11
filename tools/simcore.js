@@ -10,7 +10,25 @@
     const maxTime = opts.maxTime || 6 * 3600;
     const f = opts.from;
     const g = AP.createGame(f ? JSON.parse(f.state) : null);
-    if (f && f.best) g.importBest(f.best);
+    // „Bester Reset-Zeitpunkt“ des Nutzer-Spielstils („resetten, wenn ‚Next reset‘ langsamer steigt“) – hier in der
+    // Simulation, nicht im Spiel (das Spiel hat diese Reset-Hilfe noch nicht; Idee für später, siehe CLAUDE.md).
+    // Reset lohnt sich, sobald der Zuwachs des Gewinns pro Sekunde unter den Durchschnitt Gewinn ÷ Zeit seit dem letzten
+    // Reset fällt. Zuwachs = Steigung vom vorletzten Messpunkt; Messpunkte nur bei gestiegenem Gewinn, frühestens alle
+    // 0,5 s (B/C/D wachsen sprunghaft, nur bei Resets darunter); fällt der Gewinn (Kauf senkt Multiplikatoren), neu messen.
+    const bestSamples = {};
+    const bestNow = L => {
+      const lr = s.layers[L].lastReset, ts = s.time - lr, raw = g.rawGain(L);
+      let sm = bestSamples[L];
+      if (!sm || sm.lr !== lr || raw.lt(sm.last.raw)) { const p0 = { t: s.time, raw }; sm = bestSamples[L] = { lr, prev: p0, last: p0 }; }
+      if (raw.gt(sm.last.raw) && s.time - sm.last.t >= 0.5) { sm.prev = sm.last; sm.last = { t: s.time, raw }; }
+      if (ts < 0.5 || raw.lt(1) || sm.prev === sm.last || s.time <= sm.prev.t) return false;
+      return raw.sub(sm.prev.raw).div(s.time - sm.prev.t).lt(raw.div(ts));
+    };
+    const exportBest = () => JSON.stringify(bestSamples);
+    if (f && f.best) {
+      const pt = p => ({ t: p.t, raw: AP.D(p.raw) });
+      Object.entries(JSON.parse(f.best)).forEach(([L, v]) => { const prev = pt(v.prev); bestSamples[L] = { lr: v.lr, prev, last: v.prev.t === v.last.t ? prev : pt(v.last) }; });
+    }
     const s = g.state;
     const dt = opts.dt || 0.5;
     const log = [];
@@ -40,7 +58,8 @@
     const P = Object.assign({ rA: 0.1, rH: 0.25, gap: 2, firstAhead: 2 }, opts.params || {});
     const K = g.LAYER_KEYS, Dec = AP.Decimal;
     // Stufe läuft automatisch (seit 0.9.0: Auto-Reset zum besten Zeitpunkt statt 100 % passiver Erzeugung)
-    const passiveFull = L => g.hasKind('autoreset:' + L) && s.auto['reset' + L];
+    // Stufe läuft schon voll automatisch (100 % passive Erzeugung) → nicht mehr einzeln resetten (Protokoll: Spam fiel dann um ~90 %)
+    const passiveFull = L => g.maxOf('passive:' + L) >= 0.999;
     const costAhead = (L, n) => { const ord = AP.UPGRADE_ORDER[L], i = g.count(L); let c = new Dec(0); for (let k = i; k < Math.min(i + n, ord.length); k++) c = c.add(AP.UPGRADES[ord[k]].cost); return c; };
     const wants = L => {
       if (!g.canReset(L) || s.time - (lastManual[L] ?? -99) < P.gap) return false;
@@ -84,7 +103,7 @@
       const amt = g.amt(L), next = g.nextId(L), cost = next ? AP.UPGRADES[next].cost : null;
       if (cost && amt.lt(cost) && amt.add(gain).gte(cost)) return true;
       // sonst: wie der grüne Knopf im Spiel (game.bestNow – „Next reset“ steigt langsamer als im Schnitt)
-      return g.bestNow(L);
+      return bestNow(L);
     };
     const rateResets = () => {
       let top = 'A';
@@ -99,7 +118,7 @@
     };
     while (s.time < maxTime && !stop) {
       // Snapshot am Anfang des nächsten Durchlaufs → Weiterrechnen ab hier ist exakt gleich
-      if (snapNext) { snapshot = { state: JSON.stringify(s), lastManual: Object.assign({}, lastManual), bought: Object.assign({}, bought), firstReset: Object.assign({}, firstReset), resets: Object.assign({}, resets), best: g.exportBest() }; snapNext = false; }
+      if (snapNext) { snapshot = { state: JSON.stringify(s), lastManual: Object.assign({}, lastManual), bought: Object.assign({}, bought), firstReset: Object.assign({}, firstReset), resets: Object.assign({}, resets), best: exportBest() }; snapNext = false; }
       for (const L of Ls) {
         if (!g.isUnlocked(L)) continue;
         let id;
@@ -121,7 +140,7 @@
       if (s.tease) break;
     }
     // endet die Simulation genau am Snapshot-Ereignis, entspricht der Zustand hier dem Anfang des nächsten Durchlaufs
-    if (snapNext) snapshot = { state: JSON.stringify(s), lastManual: Object.assign({}, lastManual), bought: Object.assign({}, bought), firstReset: Object.assign({}, firstReset), resets: Object.assign({}, resets), best: g.exportBest() };
+    if (snapNext) snapshot = { state: JSON.stringify(s), lastManual: Object.assign({}, lastManual), bought: Object.assign({}, bought), firstReset: Object.assign({}, firstReset), resets: Object.assign({}, resets), best: exportBest() };
     return { log, bought, firstReset, resets, end: s.time, points: s.points, done: stop, snapshot };
   };
 })(globalThis.AP = globalThis.AP || {});

@@ -9,13 +9,7 @@
   const TOUCH = window.matchMedia('(hover: none) and (pointer: coarse)');
   const listView = () => MOBILE.matches ? { visible: 2, bought: 1 } : { visible: 8, bought: 5 };
 
-  // Spielstände vor 0.10.0 (Version < 2) passen nicht zum Umbau: Sicherung anlegen, neu starten, Hinweis zeigen
-  const OLD_KEY = 'alphabetPrestige.save.v1.old';
-  const loaded = AP.loadSaved();
-  const oldSave = loaded && !(loaded.version >= 2) ? loaded : null;
-  if (oldSave) { try { if (!localStorage.getItem(OLD_KEY)) localStorage.setItem(OLD_KEY, JSON.stringify(oldSave)); } catch (e) { /* ignorieren */ } }
-  let game = AP.createGame(loaded);
-  if (oldSave && oldSave.lang) game.state.lang = oldSave.lang; // Sprache bleibt
+  let game = AP.createGame(AP.loadSaved());
   let skipSave = false;
   AP.lang = game.state.lang === 'de' ? 'de' : 'en'; // Englisch = Primärsprache
 
@@ -273,10 +267,9 @@
     $('layerLabel').textContent = t('layerPoints', { L });
     $('layerAmt').textContent = fmtAmt(game.amt(L));
 
-    // Stufe mit laufender Erzeugung (Tor xZ gekauft): „+x A /s – automatisch“ statt „Nächster Reset“
-    const gen = game.generating(L);
-    $('passive').textContent = gen ? t('genLine', { v: fmt(game.genRate(L), 1), L }) : '';
-    $('resetInfo').hidden = gen;
+    const frac = game.maxOf('passive:' + L);
+    $('passive').textContent = frac > 0 ? t('passive', { v: fmt(game.rawGain(L).mul(frac), 1), L }) : '';
+    $('resetInfo').hidden = frac > 0;
 
     const gain = game.gain(L);
     const cfg = game.LAYERS[L];
@@ -297,10 +290,9 @@
     const btn = $('resetBtn');
     const lower = AP.LETTERS.slice(0, AP.LETTERS.indexOf(L)).split('').map(x => t('resetsLower', { L: x })).join('');
     const gainTxt = gain.gte(1) ? ' (+' + fmt(gain) + ')' : '';
-    fitText(btn, gen ? t('autoRunning', { L }) : t('prestige', { L }) + gainTxt, gen ? t('autoRunning', { L }) : t('prestige', { L }));
+    fitText(btn, t('prestige', { L }) + gainTxt, t('prestige', { L }));
     btn.disabled = !game.canReset(L);
-    btn.title = gen ? t('autoRunningTip', { id: L + 'Z', L }) : t('resets', { lower }) + gainTxt + ' – ' + t('shortcut', { k: L });
-    hintBtn(btn, L);
+    btn.title = t('resets', { lower }) + gainTxt + ' – ' + t('shortcut', { k: L });
 
     // Zweiter Knopf (1/3) für die Stufe darunter: auf jedem Tab mit Vorstufe immer sichtbar (kein Springen
     // zwischen einem und zwei Knöpfen – vom Nutzer gewünscht), aktiv sobald dort ein Reset möglich ist
@@ -310,20 +302,15 @@
     if (P) {
       const pg = game.gain(P);
       const pTxt = pg.gte(1) ? ' (+' + fmt(pg) + ')' : '';
-      const pGen = game.generating(P);
-      fitText(prevBtn, pGen ? t('prevAuto', { L: P }) : pg.gte(1) ? '+' + fmt(pg) + ' ' + P : t('prestige', { L: P }), pGen ? t('prevAuto', { L: P }) : t('prestige', { L: P }));
+      fitText(prevBtn, pg.gte(1) ? '+' + fmt(pg) + ' ' + P : t('prestige', { L: P }), t('prestige', { L: P }));
       prevBtn.disabled = !game.canReset(P);
-      prevBtn.title = pGen ? t('autoRunningTip', { id: P + 'Z', L: P }) : t('prestige', { L: P }) + pTxt + ' – ' + t('shortcut', { k: P });
+      prevBtn.title = t('prestige', { L: P }) + pTxt + ' – ' + t('shortcut', { k: P });
       prevBtn.setAttribute('aria-label', t('prestige', { L: P }) + pTxt);
-      hintBtn(prevBtn, P);
-    } else hintBtn(prevBtn, null);
+    }
 
     const canAutoBuy = game.hasKind('autobuy:' + L);
     $('autoBuyRow').hidden = !canAutoBuy;
     if (canAutoBuy) $('autoBuy').checked = !!s.auto['buy' + L];
-    const canAutoReset = game.hasKind('autoreset:' + L) && !gen;
-    $('autoResetRow').hidden = !canAutoReset;
-    if (canAutoReset) $('autoReset').checked = !!s.auto['reset' + L];
 
     updateUpgrades(L);
     renderTabs();
@@ -333,28 +320,6 @@
     });
   }
 
-  // Reset-Hilfe (hint:X): Knopf dezent rot, solange Warten sich lohnt, grün zum besten Zeitpunkt (game.bestNow)
-  function hintBtn(el, M) {
-    // bei eingeschaltetem Auto-Reset keine Färbung mehr (vom Nutzer gewünscht)
-    const autoOn = !!M && game.hasKind('autoreset:' + M) && game.state.auto['reset' + M];
-    const on = !!M && !autoOn && game.hasKind('hint:' + M) && game.canReset(M);
-    const best = on && game.bestNow(M);
-    el.classList.toggle('reset-best', best);
-    el.classList.toggle('reset-wait', on && !best);
-    if (on) el.title += ' – ' + t(best ? 'hintBest' : 'hintWait');
-  }
-
-  // ---------- Hinweis „Neue Version“ (alter Spielstand vor 0.10.0) ----------
-  if (oldSave) {
-    $('versionOverlay').hidden = false;
-    $('versionExport').addEventListener('click', () => {
-      const text = btoa(unescape(encodeURIComponent(JSON.stringify(oldSave))));
-      try { navigator.clipboard.writeText(text); } catch (e) { /* ignorieren */ }
-      prompt(t('exportPrompt'), text);
-    });
-    $('versionOk').addEventListener('click', () => { $('versionOverlay').hidden = true; game.save(); });
-  }
-
   // ---------- Steuerung ----------
   $('resetBtn').addEventListener('click', () => { if (game.reset(game.state.tab)) render(); });
   $('resetPrevBtn').addEventListener('click', () => {
@@ -362,7 +327,6 @@
     if (P && game.reset(P)) render();
   });
   $('autoBuy').addEventListener('change', e => { game.state.auto['buy' + game.state.tab] = e.target.checked; });
-  $('autoReset').addEventListener('change', e => { game.state.auto['reset' + game.state.tab] = e.target.checked; });
 
   function showSaved(ok) {
     const locale = AP.lang === 'en' ? 'en-US' : 'de-DE', now = new Date();
@@ -569,7 +533,7 @@
     format: 'alphabet-prestige-log', v: 1, created: new Date().toISOString(),
     legend: {
       open: '[t, Datum, s seit letztem Speichern, Breite, Touch]',
-      r: '[t, Stufe, Gewinn, Bestand vorher, Quelle, a=Auto-Reset]',
+      r: '[t, Stufe, Gewinn, Bestand vorher, Quelle]',
       b: '[t, Upgrade, m=manuell|a=Auto-Kauf (Auto-Käufe nur beim ersten Mal)]',
       s: '[t, Wanduhr s seit Protokollstart, Punkte, Bestände A.., gekaufte Upgrades je Stufe]',
       h: '[t, 1=Fenster versteckt|0=sichtbar]', p: '[t, 1=Pause|0=weiter]',
@@ -597,7 +561,7 @@
   function hookLog(g) {
     if (!tlog) return;
     g.onEvent = (type, d) => {
-      if (type === 'reset') { if (d.auto) logEv('r', T(), d.L, num(d.gain), num(d.had), num(d.src), 'a'); else logEv('r', T(), d.L, num(d.gain), num(d.had), num(d.src)); }
+      if (type === 'reset') logEv('r', T(), d.L, num(d.gain), num(d.had), num(d.src));
       else if (type === 'buy') {
         if (d.auto && tlog.seen[d.id]) return;
         tlog.seen[d.id] = 1;
